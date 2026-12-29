@@ -5,6 +5,7 @@ import { useThemes } from "../context/theme"
 import { useDialog, type DialogContext } from "../ui/dialog"
 import { DialogSelect, DialogSelectChoice } from "../ui/dialog-select"
 import { useToast } from "../ui/toast"
+import { DialogEgress } from "./dialog-egress"
 import { DialogThemeList } from "./dialog-theme-list"
 
 type Setting = {
@@ -25,6 +26,8 @@ type Setting = {
   keywords?: readonly string[]
   /** Under the "new-designs" experiment, enter opens this picker instead of cycling. ←/→ still cycle. */
   open?: (dialog: DialogContext) => void
+  /** Enter opens this picker in both designs and the entry never cycles a value. */
+  action?: boolean
 }
 
 export const settings: Setting[] = [
@@ -385,6 +388,17 @@ export const settings: Setting[] = [
     keywords: ["selection", "clipboard", "primary selection", "middle click"],
   },
   {
+    title: "Egress",
+    category: "Network",
+    path: ["egress"],
+    description: "Exit routing and automatic exit IP rotation for opencode.ai",
+    default: "open",
+    action: true,
+    keywords: ["warp", "tor", "proxy", "rotate", "ip", "exit", "network"],
+    open: (dialog) =>
+      dialog.replace(() => <DialogEgress onClose={() => dialog.replace(() => <DialogConfig current="egress" />)} />),
+  },
+  {
     title: "Developer tools",
     category: "Debug",
     path: ["debug", "devtools"],
@@ -454,6 +468,7 @@ export function DialogConfig(props: { current?: string }) {
     const setting = settings[index]
     const current = value(setting)
     const choices = values(setting)
+    if (!choices && setting.step === undefined) return
     const next = choices
       ? choices[(choices.indexOf(current) + direction + choices.length) % choices.length]
       : Math.min(setting.max!, Math.max(setting.min!, Number(current) + direction * setting.step!))
@@ -485,8 +500,8 @@ export function DialogConfig(props: { current?: string }) {
       filterThreshold={0.7}
       onMove={(option) => setSelected(option.value)}
       onSelect={(option) => {
-        const open = settings[option.value].open
-        if (newDesigns() && open) return open(dialog)
+        const setting = settings[option.value]
+        if (setting.open && (newDesigns() || setting.action)) return setting.open(dialog)
         void change(1, option.value)
       }}
       footerHints={newDesigns() ? [] : [{ title: "change", label: "←/→" }]}

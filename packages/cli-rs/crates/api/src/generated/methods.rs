@@ -205,6 +205,89 @@ impl Client {
     endpoint!(" `PATCH /api/experimental/artifacts/:artifactID` (`artifacts.update`)", experimental_artifacts_update, experimental_artifacts_update_call, json, ExperimentalArtifactsUpdateOutput, input: ExperimentalArtifactsUpdateInput);
     endpoint!(" `DELETE /api/experimental/artifacts/:artifactID` (`artifacts.delete`)", experimental_artifacts_delete, experimental_artifacts_delete_call, empty, (), input: ExperimentalArtifactsDeleteInput);
     endpoint!(" `GET /api/experimental/artifacts/:artifactID/view/*` (`artifacts.view`)", experimental_artifacts_view, experimental_artifacts_view_call, binary, bytes::Bytes, input: ExperimentalArtifactsViewInput);
+    endpoint!(
+        " `GET /api/experimental/egress` (`egress.get`)",
+        experimental_egress_get,
+        experimental_egress_get_call,
+        json,
+        ExperimentalEgressGetOutput
+    );
+    endpoint!(
+        " `GET /api/experimental/egress/client` (`egress.client`)",
+        experimental_egress_client,
+        experimental_egress_client_call,
+        json,
+        ExperimentalEgressClientOutput
+    );
+    endpoint!(
+        " `GET /api/experimental/egress/readiness` (`egress.readiness`)",
+        experimental_egress_readiness,
+        experimental_egress_readiness_call,
+        json,
+        ExperimentalEgressReadinessOutput
+    );
+    endpoint!(
+        " `GET /api/experimental/egress/settings` (`egress.settings.get`)",
+        experimental_egress_settings_get,
+        experimental_egress_settings_get_call,
+        json,
+        ExperimentalEgressSettingsGetOutput
+    );
+    endpoint!(" `POST /api/experimental/egress/settings` (`egress.settings.set`)", experimental_egress_settings_set, experimental_egress_settings_set_call, json, ExperimentalEgressSettingsSetOutput, input: ExperimentalEgressSettingsSetInput);
+    endpoint!(
+        " `POST /api/experimental/egress/setup` (`egress.setup`)",
+        experimental_egress_setup,
+        experimental_egress_setup_call,
+        json,
+        ExperimentalEgressSetupOutput
+    );
+    endpoint!(" `POST /api/experimental/egress/test` (`egress.test`)", experimental_egress_test, experimental_egress_test_call, json, ExperimentalEgressTestOutput, input: ExperimentalEgressTestInput);
+    endpoint!(
+        " `POST /api/experimental/egress/rotate` (`egress.rotate`)",
+        experimental_egress_rotate,
+        experimental_egress_rotate_call,
+        json,
+        ExperimentalEgressRotateOutput
+    );
+    endpoint!(
+        " `POST /api/experimental/egress/stop` (`egress.stop`)",
+        experimental_egress_stop,
+        experimental_egress_stop_call,
+        json,
+        ExperimentalEgressStopOutput
+    );
+    endpoint!(" `POST /api/experimental/egress/mode` (`egress.mode.set`)", experimental_egress_mode_set, experimental_egress_mode_set_call, json, ExperimentalEgressModeSetOutput, input: ExperimentalEgressModeSetInput);
+    endpoint!(
+        " `GET /api/experimental/egress/history` (`egress.history`)",
+        experimental_egress_history,
+        experimental_egress_history_call,
+        json,
+        ExperimentalEgressHistoryOutput
+    );
+    endpoint!(
+        " `GET /api/experimental/egress/log` (`egress.log`)",
+        experimental_egress_log,
+        experimental_egress_log_call,
+        json,
+        ExperimentalEgressLogOutput
+    );
+    endpoint!(
+        " `POST /api/experimental/egress/burned/clear` (`egress.burned.clear`)",
+        experimental_egress_burned_clear,
+        experimental_egress_burned_clear_call,
+        json,
+        ExperimentalEgressBurnedClearOutput
+    );
+    endpoint!(" `POST /api/experimental/egress/reset-limits` (`egress.resetLimits`)", experimental_egress_reset_limits, experimental_egress_reset_limits_call, json, ExperimentalEgressResetLimitsOutput, input: ExperimentalEgressResetLimitsInput);
+    endpoint!(
+        " `POST /api/experimental/egress/history/clear` (`egress.clearHistory`)",
+        experimental_egress_clear_history,
+        experimental_egress_clear_history_call,
+        json,
+        ExperimentalEgressClearHistoryOutput
+    );
+    endpoint!(" `POST /api/experimental/egress/preview` (`egress.preview`)", experimental_egress_preview, experimental_egress_preview_call, json, ExperimentalEgressPreviewOutput, input: ExperimentalEgressPreviewInput);
+    endpoint!(" `POST /api/experimental/egress/probe` (`egress.probe`)", experimental_egress_probe, experimental_egress_probe_call, json, ExperimentalEgressProbeOutput, input: ExperimentalEgressProbeInput);
     endpoint!(" `GET /api/experimental/job` (`job.list`)", experimental_job_list, experimental_job_list_call, data, ExperimentalJobListOutput, input: ExperimentalJobListInput);
     endpoint!(" `POST /api/experimental/job/:id/cancel` (`job.cancel`)", experimental_job_cancel, experimental_job_cancel_call, empty, (), input: ExperimentalJobCancelInput);
     endpoint!(

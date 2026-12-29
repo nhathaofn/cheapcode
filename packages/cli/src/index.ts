@@ -12,12 +12,18 @@ import { OPENCODE_ARTIFACT, OPENCODE_CHANNEL, OPENCODE_LOCAL, OPENCODE_VERSION }
 import { LayerNode } from "@opencode/util/effect/layer-node"
 import { Global } from "@opencode/util/global"
 import { AppProcess } from "@opencode/util/process"
+import { runSupervisor, supervisorSpecFromArgv } from "@opencode/util/egress-supervisor"
 import { Config } from "./config"
 import { Npm } from "@opencode/util/npm"
 import { EffectFlock } from "@opencode/util/effect-flock"
 import { Heap } from "./heap"
 import { CpuProfile } from "./cpu-profile"
 import { ShutdownDeadline } from "./shutdown-deadline"
+
+const supervisor = supervisorSpecFromArgv(process.argv.slice(2))
+if (supervisor) {
+  process.exit(await runSupervisor(supervisor))
+}
 
 // Keep requests to the local service off any proxy. Bun reads lowercase `no_proxy` alone whenever it is set, so both
 // spellings get the same merged list.
@@ -124,6 +130,14 @@ const Handlers = Runtime.handlers(Commands, {
     get: () => import("./commands/handlers/service/get"),
     set: () => import("./commands/handlers/service/set"),
     unset: () => import("./commands/handlers/service/unset"),
+  },
+  egress: {
+    status: () => import("./commands/handlers/egress/status"),
+    mode: () => import("./commands/handlers/egress/mode"),
+    setup: () => import("./commands/handlers/egress/setup"),
+    test: () => import("./commands/handlers/egress/test"),
+    rotate: () => import("./commands/handlers/egress/rotate"),
+    stop: () => import("./commands/handlers/egress/stop"),
   },
   serve: () => import("./commands/handlers/serve"),
 })

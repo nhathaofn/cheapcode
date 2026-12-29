@@ -12626,6 +12626,589 @@ pub struct ExperimentalArtifactsViewInput {
 }
 
 literal_enum! {
+/// `Egress.Mode`
+EgressMode {
+    Direct => "direct",
+    Warp => "warp",
+    Tor => "tor",
+}
+}
+
+literal_enum! {
+/// `Egress.Phase`
+EgressPhase {
+    Off => "off",
+    Starting => "starting",
+    Ready => "ready",
+    Active => "active",
+    Rotating => "rotating",
+    Failed => "failed",
+    Stopping => "stopping",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct EgressLastRotation {
+    pub status: String,
+    #[serde(rename = "ipBefore", default)]
+    pub ip_before: Option<String>,
+    #[serde(rename = "ipAfter", default)]
+    pub ip_after: Option<String>,
+    pub at: i64,
+}
+
+literal_enum! {
+/// `Egress.RouteReason`
+EgressRouteReason {
+    Selected => "selected",
+    Loopback => "loopback",
+    Private => "private",
+    NoProxy => "no_proxy",
+    TorHost => "tor-host",
+    NotTorHost => "not-tor-host",
+    NotReady => "not-ready",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EgressLastRequest {
+    pub at: i64,
+    pub host: String,
+    pub route: EgressMode,
+    pub reason: EgressRouteReason,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<i64>,
+    #[serde(rename = "durationMs", default, skip_serializing_if = "Option::is_none")]
+    pub duration_ms: Option<i64>,
+    #[serde(rename = "providerID", default, skip_serializing_if = "Option::is_none")]
+    pub provider_id: Option<String>,
+    #[serde(rename = "modelID", default, skip_serializing_if = "Option::is_none")]
+    pub model_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct EgressRotationHistoryEntry {
+    pub at: i64,
+    pub mode: String,
+    pub status: String,
+    #[serde(rename = "ipBefore", default)]
+    pub ip_before: Option<String>,
+    #[serde(rename = "ipAfter", default)]
+    pub ip_after: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    #[serde(rename = "retryAfterMs", default, skip_serializing_if = "Option::is_none")]
+    pub retry_after_ms: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EgressRequestLogEntry {
+    pub at: i64,
+    pub host: String,
+    pub route: EgressMode,
+    pub reason: EgressRouteReason,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<i64>,
+    #[serde(rename = "durationMs", default, skip_serializing_if = "Option::is_none")]
+    pub duration_ms: Option<i64>,
+    #[serde(rename = "providerID", default, skip_serializing_if = "Option::is_none")]
+    pub provider_id: Option<String>,
+    #[serde(rename = "modelID", default, skip_serializing_if = "Option::is_none")]
+    pub model_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ip: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct EgressIpUsageEntry {
+    pub ip: String,
+    pub requests: i64,
+    pub tokens: i64,
+    #[serde(rename = "firstAt")]
+    pub first_at: i64,
+    #[serde(rename = "lastAt")]
+    pub last_at: i64,
+    #[serde(rename = "burnedAt", default, skip_serializing_if = "Option::is_none")]
+    pub burned_at: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct EgressInstalling {
+    pub id: String,
+    pub name: String,
+    pub version: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct EgressPublicWarp {
+    pub host: String,
+    #[serde(rename = "httpPort", default, skip_serializing_if = "Option::is_none")]
+    pub http_port: Option<i64>,
+    #[serde(rename = "socksPort", default, skip_serializing_if = "Option::is_none")]
+    pub socks_port: Option<i64>,
+    pub ready: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct EgressPublicTor {
+    pub host: String,
+    #[serde(rename = "socksPort", default, skip_serializing_if = "Option::is_none")]
+    pub socks_port: Option<i64>,
+    #[serde(rename = "httpPort", default, skip_serializing_if = "Option::is_none")]
+    pub http_port: Option<i64>,
+    #[serde(rename = "controlPort", default, skip_serializing_if = "Option::is_none")]
+    pub control_port: Option<i64>,
+    pub ready: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EgressPublicEgressState {
+    pub mode: EgressMode,
+    pub phase: EgressPhase,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retryable: Option<bool>,
+    #[serde(rename = "exitIp", default, skip_serializing_if = "Option::is_none")]
+    pub exit_ip: Option<String>,
+    #[serde(rename = "verifiedAt", default, skip_serializing_if = "Option::is_none")]
+    pub verified_at: Option<i64>,
+    #[serde(rename = "activeAt", default, skip_serializing_if = "Option::is_none")]
+    pub active_at: Option<i64>,
+    #[serde(rename = "rotatedAt", default, skip_serializing_if = "Option::is_none")]
+    pub rotated_at: Option<i64>,
+    #[serde(rename = "lastRotation", default, skip_serializing_if = "Option::is_none")]
+    pub last_rotation: Option<EgressLastRotation>,
+    #[serde(rename = "lastRequest", default, skip_serializing_if = "Option::is_none")]
+    pub last_request: Option<EgressLastRequest>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub history: Option<Vec<EgressRotationHistoryEntry>>,
+    #[serde(rename = "requestLog", default, skip_serializing_if = "Option::is_none")]
+    pub request_log: Option<Vec<EgressRequestLogEntry>>,
+    #[serde(rename = "ipUsage", default, skip_serializing_if = "Option::is_none")]
+    pub ip_usage: Option<Vec<EgressIpUsageEntry>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub installing: Option<EgressInstalling>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub warp: Option<EgressPublicWarp>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tor: Option<EgressPublicTor>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EgressStatusResponse {
+    pub ok: bool,
+    pub state: EgressPublicEgressState,
+}
+
+/// Output of `Client::experimental_egress_get`.
+pub type ExperimentalEgressGetOutput = EgressStatusResponse;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct EgressClientWarp {
+    #[serde(rename = "httpUrl")]
+    pub http_url: String,
+    #[serde(rename = "socksUrl", default, skip_serializing_if = "Option::is_none")]
+    pub socks_url: Option<String>,
+    #[serde(rename = "healthPort", default, skip_serializing_if = "Option::is_none")]
+    pub health_port: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct EgressClientTor {
+    #[serde(rename = "socksUrl")]
+    pub socks_url: String,
+    #[serde(rename = "httpUrl")]
+    pub http_url: String,
+    #[serde(rename = "httpPort", default, skip_serializing_if = "Option::is_none")]
+    pub http_port: Option<i64>,
+    #[serde(rename = "controlPort", default, skip_serializing_if = "Option::is_none")]
+    pub control_port: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EgressClientResponse {
+    pub ok: bool,
+    pub mode: EgressMode,
+    pub phase: EgressPhase,
+    pub ready: bool,
+    #[serde(rename = "exitIp", default, skip_serializing_if = "Option::is_none")]
+    pub exit_ip: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub warp: Option<EgressClientWarp>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tor: Option<EgressClientTor>,
+    #[serde(rename = "lastRequest", default, skip_serializing_if = "Option::is_none")]
+    pub last_request: Option<EgressLastRequest>,
+}
+
+/// Output of `Client::experimental_egress_client`.
+pub type ExperimentalEgressClientOutput = EgressClientResponse;
+
+literal_enum! {
+/// `Egress.ReadinessItemID`
+EgressReadinessItemID {
+    Mode => "mode",
+    Dependencies => "dependencies",
+    Tunnel => "tunnel",
+    Verified => "verified",
+    AutoRotate => "autoRotate",
+}
+}
+
+literal_enum! {
+/// `Egress.ReadinessFix`
+EgressReadinessFix {
+    Setup => "setup",
+    Test => "test",
+    Mode => "mode",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EgressReadinessItem {
+    pub id: EgressReadinessItemID,
+    pub ok: bool,
+    pub label: String,
+    pub detail: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fix: Option<EgressReadinessFix>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EgressReadinessResponse {
+    pub ok: bool,
+    pub ready: bool,
+    pub mode: EgressMode,
+    pub items: Vec<EgressReadinessItem>,
+}
+
+/// Output of `Client::experimental_egress_readiness`.
+pub type ExperimentalEgressReadinessOutput = EgressReadinessResponse;
+
+literal_enum! {
+/// `Egress.WarpProtocol`
+EgressWarpProtocol {
+    Wireguard => "wireguard",
+    Masque => "masque",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EgressSettings {
+    #[serde(rename = "autoRotate")]
+    pub auto_rotate: bool,
+    #[serde(rename = "autoRotateMaxPerHour")]
+    pub auto_rotate_max_per_hour: i64,
+    pub egress: EgressMode,
+    #[serde(rename = "warpProtocol")]
+    pub warp_protocol: EgressWarpProtocol,
+    #[serde(rename = "resumeAfterRotation")]
+    pub resume_after_rotation: bool,
+    #[serde(rename = "egressIdentity")]
+    pub egress_identity: bool,
+}
+
+literal_enum! {
+/// `Egress.Source`
+EgressSource {
+    Env => "env",
+    File => "file",
+    Default => "default",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EgressSettingsSources {
+    #[serde(rename = "autoRotate")]
+    pub auto_rotate: EgressSource,
+    #[serde(rename = "autoRotateMaxPerHour")]
+    pub auto_rotate_max_per_hour: EgressSource,
+    pub egress: EgressSource,
+    #[serde(rename = "warpProtocol")]
+    pub warp_protocol: EgressSource,
+    #[serde(rename = "resumeAfterRotation")]
+    pub resume_after_rotation: EgressSource,
+    #[serde(rename = "egressIdentity")]
+    pub egress_identity: EgressSource,
+}
+
+literal_enum! {
+/// `Egress.DependencyID`
+EgressDependencyID {
+    Wireproxy => "wireproxy",
+    Wgcf => "wgcf",
+    Usque => "usque",
+    Tor => "tor",
+    Impersonate => "impersonate",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EgressDependency {
+    pub id: EgressDependencyID,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+    pub installed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    pub detail: String,
+    pub hint: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct EgressProxy {
+    pub configured: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EgressSettingsResponse {
+    pub ok: bool,
+    pub settings: EgressSettings,
+    pub sources: EgressSettingsSources,
+    #[serde(rename = "settingsPath")]
+    pub settings_path: String,
+    #[serde(rename = "egressState")]
+    pub egress_state: EgressPublicEgressState,
+    pub dependencies: Vec<EgressDependency>,
+    pub proxy: EgressProxy,
+    pub missing: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+/// Output of `Client::experimental_egress_settings_get`.
+pub type ExperimentalEgressSettingsGetOutput = EgressSettingsResponse;
+
+/// Input of `Client::experimental_egress_settings_set`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalEgressSettingsSetInput {
+    pub auto_rotate: Option<bool>,
+    pub auto_rotate_max_per_hour: Option<i64>,
+    pub egress: Option<EgressMode>,
+    pub warp_protocol: Option<EgressWarpProtocol>,
+    pub resume_after_rotation: Option<bool>,
+    pub egress_identity: Option<bool>,
+}
+
+/// Output of `Client::experimental_egress_settings_set`.
+pub type ExperimentalEgressSettingsSetOutput = EgressSettingsResponse;
+
+literal_enum! {
+/// `Egress.RotationStatus`
+EgressRotationStatus {
+    Rotated => "rotated",
+    SameIp => "same_ip",
+    Unverified => "unverified",
+    Failed => "failed",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EgressRotationOutcome {
+    pub status: EgressRotationStatus,
+    pub mode: EgressMode,
+    #[serde(default)]
+    pub ip_before: Option<String>,
+    #[serde(default)]
+    pub ip_after: Option<String>,
+    pub steps: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    #[serde(rename = "retryAfterMs", default, skip_serializing_if = "Option::is_none")]
+    pub retry_after_ms: Option<i64>,
+    #[serde(rename = "logTail", default, skip_serializing_if = "Option::is_none")]
+    pub log_tail: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct EgressProbeResult {
+    pub url: String,
+    pub ok: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<i64>,
+    #[serde(rename = "durationMs")]
+    pub duration_ms: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    #[serde(rename = "exitIp", default, skip_serializing_if = "Option::is_none")]
+    pub exit_ip: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EgressOperationResult {
+    pub ok: bool,
+    pub state: EgressPublicEgressState,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<EgressRotationOutcome>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub probe: Option<EgressProbeResult>,
+}
+
+/// Output of `Client::experimental_egress_setup`.
+pub type ExperimentalEgressSetupOutput = EgressOperationResult;
+
+/// Input of `Client::experimental_egress_test`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalEgressTestInput {
+    pub url: Option<String>,
+}
+
+/// Output of `Client::experimental_egress_test`.
+pub type ExperimentalEgressTestOutput = EgressOperationResult;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EgressRotateResponse {
+    pub ok: bool,
+    pub state: EgressPublicEgressState,
+    pub outcome: EgressRotationOutcome,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+/// Output of `Client::experimental_egress_rotate`.
+pub type ExperimentalEgressRotateOutput = EgressRotateResponse;
+
+/// Output of `Client::experimental_egress_stop`.
+pub type ExperimentalEgressStopOutput = EgressOperationResult;
+
+/// Input of `Client::experimental_egress_mode_set`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExperimentalEgressModeSetInput {
+    pub mode: EgressMode,
+    pub warp_protocol: Option<EgressWarpProtocol>,
+}
+
+/// Output of `Client::experimental_egress_mode_set`.
+pub type ExperimentalEgressModeSetOutput = EgressSettingsResponse;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct EgressBurnedIpEntry {
+    pub ip: String,
+    pub at: i64,
+    pub reason: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct EgressHistoryResponse {
+    pub ok: bool,
+    pub rotations: Vec<EgressRotationHistoryEntry>,
+    pub burned: Vec<EgressBurnedIpEntry>,
+    pub usage: Vec<EgressIpUsageEntry>,
+}
+
+/// Output of `Client::experimental_egress_history`.
+pub type ExperimentalEgressHistoryOutput = EgressHistoryResponse;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct EgressLogResponse {
+    pub ok: bool,
+    pub entries: Vec<EgressRequestLogEntry>,
+}
+
+/// Output of `Client::experimental_egress_log`.
+pub type ExperimentalEgressLogOutput = EgressLogResponse;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EgressBurnedClearResponse {
+    pub ok: bool,
+    pub state: EgressPublicEgressState,
+    pub burned: Vec<EgressBurnedIpEntry>,
+}
+
+/// Output of `Client::experimental_egress_burned_clear`.
+pub type ExperimentalEgressBurnedClearOutput = EgressBurnedClearResponse;
+
+/// Input of `Client::experimental_egress_reset_limits`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalEgressResetLimitsInput {
+    pub mode: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct EgressResetLimitsResponse {
+    pub ok: bool,
+    pub deep: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub egress: Option<EgressRotationOutcome>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub warp: Option<EgressRotationOutcome>,
+}
+
+/// Output of `Client::experimental_egress_reset_limits`.
+pub type ExperimentalEgressResetLimitsOutput = EgressResetLimitsResponse;
+
+/// Output of `Client::experimental_egress_clear_history`.
+pub type ExperimentalEgressClearHistoryOutput = EgressHistoryResponse;
+
+/// Input of `Client::experimental_egress_preview`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalEgressPreviewInput {
+    pub url: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EgressRoutePreview {
+    pub ok: bool,
+    pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub host: Option<String>,
+    pub mode: EgressMode,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub route: Option<EgressMode>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<EgressRouteReason>,
+    #[serde(rename = "needsTunnel", default, skip_serializing_if = "Option::is_none")]
+    pub needs_tunnel: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transport: Option<String>,
+    pub ready: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+/// Output of `Client::experimental_egress_preview`.
+pub type ExperimentalEgressPreviewOutput = EgressRoutePreview;
+
+/// Input of `Client::experimental_egress_probe`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalEgressProbeInput {
+    pub url: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EgressProbeResponse {
+    pub ok: bool,
+    pub state: EgressPublicEgressState,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub probe: Option<EgressProbeResult>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+/// Output of `Client::experimental_egress_probe`.
+pub type ExperimentalEgressProbeOutput = EgressProbeResponse;
+
+literal_enum! {
 /// `Job.Kind`
 JobKind {
     Shell => "shell",
@@ -14955,6 +15538,8 @@ pub struct ConfigEntryDocumentInfoExperimental {
     pub sidebar_multi_select: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub side_threads: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub egress: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub video_generate: Option<ConfigEntryDocumentInfoExperimentalVideoGenerate>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

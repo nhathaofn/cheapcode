@@ -42,6 +42,7 @@ import type { Pty } from "@opencode/schema/pty"
 import type { BlobStore } from "@opencode/schema/blob-store"
 import type { Automation } from "@opencode/schema/automation"
 import type { Artifact } from "@opencode/schema/artifact"
+import type { Egress } from "@opencode/schema/egress"
 import type { Job } from "@opencode/schema/job"
 import type { Push } from "@opencode/schema/push"
 import type { Reference } from "@opencode/schema/reference"
@@ -2789,6 +2790,94 @@ export type ExperimentalArtifactsDeleteOperation<E = never> = (
   input: ExperimentalArtifactsDeleteInput,
 ) => Effect.Effect<ExperimentalArtifactsDeleteOutput, E>
 
+export type ExperimentalEgressGetOutput = Egress.StatusResponse
+export type ExperimentalEgressGetOperation<E = never> = () => Effect.Effect<ExperimentalEgressGetOutput, E>
+
+export type ExperimentalEgressClientOutput = Egress.ClientResponse
+export type ExperimentalEgressClientOperation<E = never> = () => Effect.Effect<ExperimentalEgressClientOutput, E>
+
+export type ExperimentalEgressReadinessOutput = Egress.ReadinessResponse
+export type ExperimentalEgressReadinessOperation<E = never> = () => Effect.Effect<ExperimentalEgressReadinessOutput, E>
+
+export type ExperimentalEgressSettingsGetOutput = Egress.SettingsResponse
+export type ExperimentalEgressSettingsGetOperation<E = never> = () => Effect.Effect<
+  ExperimentalEgressSettingsGetOutput,
+  E
+>
+
+export type ExperimentalEgressSettingsSetInput = {
+  readonly autoRotate?: boolean | undefined
+  readonly autoRotateMaxPerHour?: number | undefined
+  readonly egress?: Egress.Mode | undefined
+  readonly warpProtocol?: Egress.WarpProtocol | undefined
+  readonly resumeAfterRotation?: boolean | undefined
+  readonly egressIdentity?: boolean | undefined
+}
+export type ExperimentalEgressSettingsSetOutput = Egress.SettingsResponse
+export type ExperimentalEgressSettingsSetOperation<E = never> = (
+  input?: ExperimentalEgressSettingsSetInput,
+) => Effect.Effect<ExperimentalEgressSettingsSetOutput, E>
+
+export type ExperimentalEgressSetupOutput = Egress.OperationResult
+export type ExperimentalEgressSetupOperation<E = never> = () => Effect.Effect<ExperimentalEgressSetupOutput, E>
+
+export type ExperimentalEgressTestInput = { readonly url?: string | undefined }
+export type ExperimentalEgressTestOutput = Egress.OperationResult
+export type ExperimentalEgressTestOperation<E = never> = (
+  input?: ExperimentalEgressTestInput,
+) => Effect.Effect<ExperimentalEgressTestOutput, E>
+
+export type ExperimentalEgressRotateOutput = Egress.RotateResponse
+export type ExperimentalEgressRotateOperation<E = never> = () => Effect.Effect<ExperimentalEgressRotateOutput, E>
+
+export type ExperimentalEgressStopOutput = Egress.OperationResult
+export type ExperimentalEgressStopOperation<E = never> = () => Effect.Effect<ExperimentalEgressStopOutput, E>
+
+export type ExperimentalEgressModeSetInput = {
+  readonly mode: Egress.Mode
+  readonly warpProtocol?: Egress.WarpProtocol | undefined
+}
+export type ExperimentalEgressModeSetOutput = Egress.SettingsResponse
+export type ExperimentalEgressModeSetOperation<E = never> = (
+  input: ExperimentalEgressModeSetInput,
+) => Effect.Effect<ExperimentalEgressModeSetOutput, E>
+
+export type ExperimentalEgressHistoryOutput = Egress.HistoryResponse
+export type ExperimentalEgressHistoryOperation<E = never> = () => Effect.Effect<ExperimentalEgressHistoryOutput, E>
+
+export type ExperimentalEgressLogOutput = Egress.LogResponse
+export type ExperimentalEgressLogOperation<E = never> = () => Effect.Effect<ExperimentalEgressLogOutput, E>
+
+export type ExperimentalEgressBurnedClearOutput = Egress.BurnedClearResponse
+export type ExperimentalEgressBurnedClearOperation<E = never> = () => Effect.Effect<
+  ExperimentalEgressBurnedClearOutput,
+  E
+>
+
+export type ExperimentalEgressResetLimitsInput = { readonly mode?: "rotate" | undefined }
+export type ExperimentalEgressResetLimitsOutput = Egress.ResetLimitsResponse
+export type ExperimentalEgressResetLimitsOperation<E = never> = (
+  input?: ExperimentalEgressResetLimitsInput,
+) => Effect.Effect<ExperimentalEgressResetLimitsOutput, E>
+
+export type ExperimentalEgressClearHistoryOutput = Egress.HistoryResponse
+export type ExperimentalEgressClearHistoryOperation<E = never> = () => Effect.Effect<
+  ExperimentalEgressClearHistoryOutput,
+  E
+>
+
+export type ExperimentalEgressPreviewInput = { readonly url: string }
+export type ExperimentalEgressPreviewOutput = Egress.RoutePreview
+export type ExperimentalEgressPreviewOperation<E = never> = (
+  input: ExperimentalEgressPreviewInput,
+) => Effect.Effect<ExperimentalEgressPreviewOutput, E>
+
+export type ExperimentalEgressProbeInput = { readonly url: string }
+export type ExperimentalEgressProbeOutput = Egress.ProbeResponse
+export type ExperimentalEgressProbeOperation<E = never> = (
+  input: ExperimentalEgressProbeInput,
+) => Effect.Effect<ExperimentalEgressProbeOutput, E>
+
 export type ExperimentalJobListInput = {
   readonly sessionID?: Session.ID | undefined
   readonly kind?: Job.Kind | undefined
@@ -3061,6 +3150,27 @@ export interface ExperimentalApi<E = never> {
     readonly get: ExperimentalArtifactsGetOperation<E>
     readonly update: ExperimentalArtifactsUpdateOperation<E>
     readonly delete: ExperimentalArtifactsDeleteOperation<E>
+  }
+  readonly egress: {
+    readonly get: ExperimentalEgressGetOperation<E>
+    readonly client: ExperimentalEgressClientOperation<E>
+    readonly readiness: ExperimentalEgressReadinessOperation<E>
+    readonly settings: {
+      readonly get: ExperimentalEgressSettingsGetOperation<E>
+      readonly set: ExperimentalEgressSettingsSetOperation<E>
+    }
+    readonly setup: ExperimentalEgressSetupOperation<E>
+    readonly test: ExperimentalEgressTestOperation<E>
+    readonly rotate: ExperimentalEgressRotateOperation<E>
+    readonly stop: ExperimentalEgressStopOperation<E>
+    readonly mode: { readonly set: ExperimentalEgressModeSetOperation<E> }
+    readonly history: ExperimentalEgressHistoryOperation<E>
+    readonly log: ExperimentalEgressLogOperation<E>
+    readonly burned: { readonly clear: ExperimentalEgressBurnedClearOperation<E> }
+    readonly resetLimits: ExperimentalEgressResetLimitsOperation<E>
+    readonly clearHistory: ExperimentalEgressClearHistoryOperation<E>
+    readonly preview: ExperimentalEgressPreviewOperation<E>
+    readonly probe: ExperimentalEgressProbeOperation<E>
   }
   readonly job: { readonly list: ExperimentalJobListOperation<E>; readonly cancel: ExperimentalJobCancelOperation<E> }
   readonly machine: {

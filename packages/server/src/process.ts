@@ -4,6 +4,7 @@ import { NodeHttpServer } from "@effect/platform-node"
 import { NodeHttpCompression, NodeStream } from "@effect/platform-node-shared"
 import { BrowserTunnelGateway } from "@opencode/core/experimental/browser-tunnel"
 import { Bus } from "@opencode/core/bus"
+import { shutdownEgressService, startEgressService } from "@opencode/core/egress"
 import { SessionRestart } from "@opencode/core/session/execution/restart"
 import { Automation } from "@opencode/core/automation"
 import { SessionSearchBuild } from "@opencode/core/session/search-build"
@@ -21,6 +22,7 @@ import { NetAddress } from "effect/net"
 import { createServer } from "node:http"
 import { ServerAuth } from "./auth"
 import { isAllowedCorsOrigin } from "./cors"
+import { egressFlagEnabled } from "./handlers/egress"
 import { machinesEnabled } from "./handlers/machine"
 import { authorizedRequest, unauthorizedResponse } from "./middleware/authorization"
 import { etagMiddleware } from "./middleware/etag"
@@ -212,6 +214,13 @@ export const start = Effect.fn("ServerProcess.start")(function* <E, R>(
       yield* Scope.addFinalizer(applicationScope, gateway.removeReservedLocalPort(boundAddress.port))
     }
     yield* Ref.set(machinesFlag, yield* machinesEnabled.pipe(Effect.provide(context)))
+    const egressEnabled = yield* egressFlagEnabled.pipe(Effect.provide(context))
+    if (yield* egressEnabled) {
+      yield* Effect.promise(() => startEgressService()).pipe(
+        Effect.catchCause((cause) => Effect.logWarning("egress service failed to start", { cause })),
+      )
+      yield* Scope.addFinalizer(applicationScope, Effect.promise(() => shutdownEgressService()))
+    }
     yield* Ref.set(application, Option.some(Context.get(context, HttpRouter.HttpRouter).asHttpEffect()))
     yield* status.ready
     const bus = Context.get(context, Bus.Service)

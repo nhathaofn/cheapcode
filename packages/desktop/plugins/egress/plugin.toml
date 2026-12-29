@@ -1,0 +1,7 @@
+#:schema ../plugin.schema.json
+id = "egress"
+name = "Egress"
+version = "1.0.0"
+contract = "1.23"
+description = "Settings > Egress: route traffic through an egress tunnel, rotate exit IPs, and inspect rotation history"
+entry = "init.js"

@@ -467,6 +467,82 @@ export type ArtifactID = string
 
 export type ArtifactTime = { created: number; updated: number }
 
+export type EgressMode = "direct" | "warp" | "tor"
+
+export type EgressPhase = "off" | "starting" | "ready" | "active" | "rotating" | "failed" | "stopping"
+
+export type EgressLastRotation = { status: string; ipBefore: string | null; ipAfter: string | null; at: number }
+
+export type EgressRouteReason =
+  | "selected"
+  | "loopback"
+  | "private"
+  | "no_proxy"
+  | "tor-host"
+  | "not-tor-host"
+  | "not-ready"
+
+export type EgressRotationHistoryEntry = {
+  at: number
+  mode: string
+  status: string
+  ipBefore: string | null
+  ipAfter: string | null
+  step?: string
+  error?: string
+  retryAfterMs?: number
+}
+
+export type EgressIpUsageEntry = {
+  ip: string
+  requests: number
+  tokens: number
+  firstAt: number
+  lastAt: number
+  burnedAt?: number
+}
+
+export type EgressInstalling = { id: string; name: string; version: string }
+
+export type EgressPublicWarp = { host: string; httpPort?: number; socksPort?: number; ready: boolean }
+
+export type EgressPublicTor = {
+  host: string
+  socksPort?: number
+  httpPort?: number
+  controlPort?: number
+  ready: boolean
+}
+
+export type EgressClientWarp = { httpUrl: string; socksUrl?: string; healthPort?: number }
+
+export type EgressClientTor = { socksUrl: string; httpUrl: string; httpPort?: number; controlPort?: number }
+
+export type EgressReadinessItemID = "mode" | "dependencies" | "tunnel" | "verified" | "autoRotate"
+
+export type EgressReadinessFix = "setup" | "test" | "mode"
+
+export type EgressWarpProtocol = "wireguard" | "masque"
+
+export type EgressSource = "env" | "file" | "default"
+
+export type EgressDependencyID = "wireproxy" | "wgcf" | "usque" | "tor" | "impersonate"
+
+export type EgressProxy = { configured: boolean; value?: string }
+
+export type EgressRotationStatus = "rotated" | "same_ip" | "unverified" | "failed"
+
+export type EgressProbeResult = {
+  url: string
+  ok: boolean
+  status?: number
+  durationMs: number
+  error?: string
+  exitIp?: string
+}
+
+export type EgressBurnedIpEntry = { ip: string; at: number; reason: string; mode?: string }
+
 export type MachineTransport =
   | { type: "websocket" }
   | { type: "iroh"; route?: { path: "direct" | "relayed"; rtt: number } }
@@ -1322,6 +1398,98 @@ export type ArtifactInfo = {
   url: string
   visibility?: ArtifactVisibility
   time: ArtifactTime
+}
+
+export type EgressLastRequest = {
+  at: number
+  host: string
+  route: EgressMode
+  reason: EgressRouteReason
+  status?: number
+  durationMs?: number
+  providerID?: string
+  modelID?: string
+}
+
+export type EgressRequestLogEntry = {
+  at: number
+  host: string
+  route: EgressMode
+  reason: EgressRouteReason
+  status?: number
+  durationMs?: number
+  providerID?: string
+  modelID?: string
+  ip?: string
+}
+
+export type EgressRoutePreview = {
+  ok: boolean
+  url: string
+  host?: string
+  mode: EgressMode
+  route?: EgressMode
+  reason?: EgressRouteReason
+  needsTunnel?: boolean
+  transport?: string
+  ready: boolean
+  error?: string
+}
+
+export type EgressReadinessItem = {
+  id: EgressReadinessItemID
+  ok: boolean
+  label: string
+  detail: string
+  hint?: string
+  fix?: EgressReadinessFix
+}
+
+export type EgressSettings = {
+  autoRotate: boolean
+  autoRotateMaxPerHour: number
+  egress: EgressMode
+  warpProtocol: EgressWarpProtocol
+  resumeAfterRotation: boolean
+  egressIdentity: boolean
+}
+
+export type EgressSettingsSources = {
+  autoRotate: EgressSource
+  autoRotateMaxPerHour: EgressSource
+  egress: EgressSource
+  warpProtocol: EgressSource
+  resumeAfterRotation: EgressSource
+  egressIdentity: EgressSource
+}
+
+export type EgressDependency = {
+  id: EgressDependencyID
+  name: string
+  version?: string
+  installed: boolean
+  path?: string
+  detail: string
+  hint: string
+}
+
+export type EgressRotationOutcome = {
+  status: EgressRotationStatus
+  mode: EgressMode
+  ip_before: string | null
+  ip_after: string | null
+  steps: Array<string>
+  step?: string
+  error?: string
+  retryAfterMs?: number
+  logTail?: Array<string>
+}
+
+export type EgressHistoryResponse = {
+  ok: true
+  rotations: Array<EgressRotationHistoryEntry>
+  burned: Array<EgressBurnedIpEntry>
+  usage: Array<EgressIpUsageEntry>
 }
 
 export type MachineStatus =
@@ -2795,6 +2963,50 @@ export type ArtifactContent = {
   source: "live" | "snapshot"
 }
 
+export type EgressClientResponse = {
+  ok: true
+  mode: EgressMode
+  phase: EgressPhase
+  ready: boolean
+  exitIp?: string
+  step?: string
+  error?: string
+  warp?: EgressClientWarp
+  tor?: EgressClientTor
+  lastRequest?: EgressLastRequest
+}
+
+export type EgressPublicEgressState = {
+  mode: EgressMode
+  phase: EgressPhase
+  step?: string
+  error?: string
+  retryable?: boolean
+  exitIp?: string
+  verifiedAt?: number
+  activeAt?: number
+  rotatedAt?: number
+  lastRotation?: EgressLastRotation
+  lastRequest?: EgressLastRequest
+  history?: Array<EgressRotationHistoryEntry>
+  requestLog?: Array<EgressRequestLogEntry>
+  ipUsage?: Array<EgressIpUsageEntry>
+  installing?: EgressInstalling
+  warp?: EgressPublicWarp
+  tor?: EgressPublicTor
+}
+
+export type EgressLogResponse = { ok: true; entries: Array<EgressRequestLogEntry> }
+
+export type EgressReadinessResponse = { ok: true; ready: boolean; mode: EgressMode; items: Array<EgressReadinessItem> }
+
+export type EgressResetLimitsResponse = {
+  ok: true
+  deep: false
+  egress?: EgressRotationOutcome
+  warp?: EgressRotationOutcome
+}
+
 export type MachineInfo = { id: string; status: MachineStatus }
 
 export type PushDevice = {
@@ -3175,6 +3387,7 @@ export type ConfigEntry =
           mcp_apps?: boolean
           sidebar_multi_select?: boolean
           side_threads?: boolean
+          egress?: boolean
           video_generate?:
             | boolean
             | { model?: ConfigModelShort | { providerID: string; model: string; variant?: string }; duration?: number }
@@ -3313,6 +3526,44 @@ export type ExperimentalJobUpdated = {
 export type FormFields1 = [FormField1, ...Array<FormField1>]
 
 export type SpacePage = SpaceSnapshot | SpaceDelta
+
+export type EgressStatusResponse = { ok: true; state: EgressPublicEgressState }
+
+export type EgressSettingsResponse = {
+  ok: boolean
+  settings: EgressSettings
+  sources: EgressSettingsSources
+  settingsPath: string
+  egressState: EgressPublicEgressState
+  dependencies: Array<EgressDependency>
+  proxy: EgressProxy
+  missing: number
+  error?: string
+}
+
+export type EgressOperationResult = {
+  ok: boolean
+  state: EgressPublicEgressState
+  error?: string
+  outcome?: EgressRotationOutcome
+  probe?: EgressProbeResult
+}
+
+export type EgressRotateResponse = {
+  ok: boolean
+  state: EgressPublicEgressState
+  outcome: EgressRotationOutcome
+  error?: string
+}
+
+export type EgressBurnedClearResponse = { ok: true; state: EgressPublicEgressState; burned: Array<EgressBurnedIpEntry> }
+
+export type EgressProbeResponse = {
+  ok: boolean
+  state: EgressPublicEgressState
+  probe?: EgressProbeResult
+  error?: string
+}
 
 export type PushInfo = { settings: PushSettings; devices: Array<PushDevice>; sessions: { [x: string]: PushBell } }
 
@@ -5626,6 +5877,62 @@ export type ExperimentalArtifactsViewInput = {
 }
 
 export type ExperimentalArtifactsViewOutput = globalThis.Uint8Array
+
+export type ExperimentalEgressGetOutput = EgressStatusResponse
+
+export type ExperimentalEgressClientOutput = EgressClientResponse
+
+export type ExperimentalEgressReadinessOutput = EgressReadinessResponse
+
+export type ExperimentalEgressSettingsGetOutput = EgressSettingsResponse
+
+export type ExperimentalEgressSettingsSetInput = {
+  readonly autoRotate?: boolean | undefined
+  readonly autoRotateMaxPerHour?: number | undefined
+  readonly egress?: ("direct" | "warp" | "tor") | undefined
+  readonly warpProtocol?: ("wireguard" | "masque") | undefined
+  readonly resumeAfterRotation?: boolean | undefined
+  readonly egressIdentity?: boolean | undefined
+}
+
+export type ExperimentalEgressSettingsSetOutput = EgressSettingsResponse
+
+export type ExperimentalEgressSetupOutput = EgressOperationResult
+
+export type ExperimentalEgressTestInput = { readonly url?: string | undefined }
+
+export type ExperimentalEgressTestOutput = EgressOperationResult
+
+export type ExperimentalEgressRotateOutput = EgressRotateResponse
+
+export type ExperimentalEgressStopOutput = EgressOperationResult
+
+export type ExperimentalEgressModeSetInput = {
+  readonly mode: "direct" | "warp" | "tor"
+  readonly warpProtocol?: ("wireguard" | "masque") | undefined
+}
+
+export type ExperimentalEgressModeSetOutput = EgressSettingsResponse
+
+export type ExperimentalEgressHistoryOutput = EgressHistoryResponse
+
+export type ExperimentalEgressLogOutput = EgressLogResponse
+
+export type ExperimentalEgressBurnedClearOutput = EgressBurnedClearResponse
+
+export type ExperimentalEgressResetLimitsInput = { readonly mode?: "rotate" | undefined }
+
+export type ExperimentalEgressResetLimitsOutput = EgressResetLimitsResponse
+
+export type ExperimentalEgressClearHistoryOutput = EgressHistoryResponse
+
+export type ExperimentalEgressPreviewInput = { readonly url: string }
+
+export type ExperimentalEgressPreviewOutput = EgressRoutePreview
+
+export type ExperimentalEgressProbeInput = { readonly url: string }
+
+export type ExperimentalEgressProbeOutput = EgressProbeResponse
 
 export type ExperimentalJobListInput = {
   readonly sessionID?: string | undefined

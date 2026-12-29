@@ -15813,6 +15813,962 @@
         "summary": "View local artifact"
       }
     },
+    "/api/experimental/egress": {
+      "get": {
+        "tags": ["experimental"],
+        "operationId": "experimental.egress.get",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Egress.StatusResponse",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Egress.StatusResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Return the public egress state: tunnel mode, readiness phase, exit IP and recent activity. Never returns proxy credentials. Experimental: may change without compatibility guarantees.",
+        "summary": "Get egress state"
+      }
+    },
+    "/api/experimental/egress/client": {
+      "get": {
+        "tags": ["experimental"],
+        "operationId": "experimental.egress.client",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Egress.ClientResponse",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Egress.ClientResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ForbiddenError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenErrorEncoded"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Return the loopback-only descriptor with proxy endpoints for local clients. Restricted to loopback requests. Experimental: may change without compatibility guarantees.",
+        "summary": "Get loopback egress client descriptor"
+      }
+    },
+    "/api/experimental/egress/readiness": {
+      "get": {
+        "tags": ["experimental"],
+        "operationId": "experimental.egress.readiness",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Egress.ReadinessResponse",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Egress.ReadinessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Check mode, dependencies, tunnel state, exit-IP verification and auto-rotate settings. Experimental: may change without compatibility guarantees.",
+        "summary": "Check egress readiness"
+      }
+    },
+    "/api/experimental/egress/settings": {
+      "get": {
+        "tags": ["experimental"],
+        "operationId": "experimental.egress.settings.get",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Egress.SettingsResponse",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Egress.SettingsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Return resolved egress settings, their sources, dependency report and current state. Experimental: may change without compatibility guarantees.",
+        "summary": "Get egress settings"
+      },
+      "post": {
+        "tags": ["experimental"],
+        "operationId": "experimental.egress.settings.set",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Egress.SettingsResponse",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Egress.SettingsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Persist a partial egress settings patch and apply mode changes when needed. Experimental: may change without compatibility guarantees.",
+        "summary": "Update egress settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Egress.SettingsPatch"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/experimental/egress/setup": {
+      "post": {
+        "tags": ["experimental"],
+        "operationId": "experimental.egress.setup",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Egress.OperationResult",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Egress.OperationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Install missing pinned dependencies and start the selected tunnel mode. Experimental: may change without compatibility guarantees.",
+        "summary": "Set up egress"
+      }
+    },
+    "/api/experimental/egress/test": {
+      "post": {
+        "tags": ["experimental"],
+        "operationId": "experimental.egress.test",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Egress.OperationResult",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Egress.OperationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Probe the active route and exit IP, optionally against a URL. Experimental: may change without compatibility guarantees.",
+        "summary": "Test egress",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Egress.TestPayload"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/experimental/egress/rotate": {
+      "post": {
+        "tags": ["experimental"],
+        "operationId": "experimental.egress.rotate",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Egress.RotateResponse",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Egress.RotateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Rotate the active tunnel exit IP after verifying a different, unburned address. Experimental: may change without compatibility guarantees.",
+        "summary": "Rotate egress exit IP"
+      }
+    },
+    "/api/experimental/egress/stop": {
+      "post": {
+        "tags": ["experimental"],
+        "operationId": "experimental.egress.stop",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Egress.OperationResult",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Egress.OperationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Stop the active tunnel without changing the mode. Experimental: may change without compatibility guarantees.",
+        "summary": "Stop egress tunnel"
+      }
+    },
+    "/api/experimental/egress/mode": {
+      "post": {
+        "tags": ["experimental"],
+        "operationId": "experimental.egress.mode.set",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Egress.SettingsResponse",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Egress.SettingsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Persist and apply direct, Cloudflare WARP or Tor routing. WARP may select a protocol. Experimental: may change without compatibility guarantees.",
+        "summary": "Set egress mode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Egress.ModePayload"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/experimental/egress/history": {
+      "get": {
+        "tags": ["experimental"],
+        "operationId": "experimental.egress.history",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Egress.HistoryResponse",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Egress.HistoryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Return recent rotation records, burned exit IPs and per-IP usage. Experimental: may change without compatibility guarantees.",
+        "summary": "Get egress history"
+      }
+    },
+    "/api/experimental/egress/log": {
+      "get": {
+        "tags": ["experimental"],
+        "operationId": "experimental.egress.log",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Egress.LogResponse",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Egress.LogResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Return the bounded recent outbound request log. Experimental: may change without compatibility guarantees.",
+        "summary": "Get egress request log"
+      }
+    },
+    "/api/experimental/egress/burned/clear": {
+      "post": {
+        "tags": ["experimental"],
+        "operationId": "experimental.egress.burned.clear",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Egress.BurnedClearResponse",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Egress.BurnedClearResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Clear the burned exit-IP list used by auto-rotation. Experimental: may change without compatibility guarantees.",
+        "summary": "Clear burned IPs"
+      }
+    },
+    "/api/experimental/egress/reset-limits": {
+      "post": {
+        "tags": ["experimental"],
+        "operationId": "experimental.egress.resetLimits",
+        "parameters": [
+          {
+            "name": "mode",
+            "in": "query",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": ["rotate"]
+                }
+              ]
+            },
+            "required": false
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Egress.ResetLimitsResponse",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Egress.ResetLimitsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Reset the rolling rotation cap, clear burned IPs and auto-rotate state; mode=rotate also rotates once. Experimental: may change without compatibility guarantees.",
+        "summary": "Reset egress limits"
+      }
+    },
+    "/api/experimental/egress/history/clear": {
+      "post": {
+        "tags": ["experimental"],
+        "operationId": "experimental.egress.clearHistory",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Egress.HistoryResponse",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Egress.HistoryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Clear persisted rotation history, burned exit IPs and per-IP usage. Experimental: may change without compatibility guarantees.",
+        "summary": "Clear egress history"
+      }
+    },
+    "/api/experimental/egress/preview": {
+      "post": {
+        "tags": ["experimental"],
+        "operationId": "experimental.egress.preview",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Egress.RoutePreview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Egress.RoutePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Decide which route would carry a URL under the current settings. Experimental: may change without compatibility guarantees.",
+        "summary": "Preview egress route",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Egress.PreviewPayload"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/experimental/egress/probe": {
+      "post": {
+        "tags": ["experimental"],
+        "operationId": "experimental.egress.probe",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Egress.ProbeResponse",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Egress.ProbeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Send a bounded test request to a URL through the egress path. Experimental: may change without compatibility guarantees.",
+        "summary": "Probe a URL through egress",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Egress.ProbePayload"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
     "/api/experimental/job": {
       "get": {
         "tags": ["experimental"],
@@ -21939,6 +22895,9 @@
               "side_threads": {
                 "type": "boolean"
               },
+              "egress": {
+                "type": "boolean"
+              },
               "video_generate": {
                 "anyOf": [
                   {
@@ -22942,6 +23901,1034 @@
             "$ref": "#/components/schemas/Credential.External"
           }
         ]
+      },
+      "Egress.BurnedClearResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "state": {
+            "$ref": "#/components/schemas/Egress.PublicEgressState"
+          },
+          "burned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Egress.BurnedIpEntry"
+            }
+          }
+        },
+        "required": ["ok", "state", "burned"],
+        "additionalProperties": false
+      },
+      "Egress.BurnedIpEntry": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Milliseconds since the Unix epoch"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          }
+        },
+        "required": ["ip", "at", "reason"],
+        "additionalProperties": false
+      },
+      "Egress.ClientResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "mode": {
+            "$ref": "#/components/schemas/Egress.Mode"
+          },
+          "phase": {
+            "$ref": "#/components/schemas/Egress.Phase"
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "exitIp": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "warp": {
+            "$ref": "#/components/schemas/Egress.ClientWarp"
+          },
+          "tor": {
+            "$ref": "#/components/schemas/Egress.ClientTor"
+          },
+          "lastRequest": {
+            "$ref": "#/components/schemas/Egress.LastRequest"
+          }
+        },
+        "required": ["ok", "mode", "phase", "ready"],
+        "additionalProperties": false
+      },
+      "Egress.ClientTor": {
+        "type": "object",
+        "properties": {
+          "socksUrl": {
+            "type": "string"
+          },
+          "httpUrl": {
+            "type": "string"
+          },
+          "httpPort": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "controlPort": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["socksUrl", "httpUrl"],
+        "additionalProperties": false
+      },
+      "Egress.ClientWarp": {
+        "type": "object",
+        "properties": {
+          "httpUrl": {
+            "type": "string"
+          },
+          "socksUrl": {
+            "type": "string"
+          },
+          "healthPort": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["httpUrl"],
+        "additionalProperties": false
+      },
+      "Egress.Dependency": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Egress.DependencyID"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "installed": {
+            "type": "boolean"
+          },
+          "path": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name", "installed", "detail", "hint"],
+        "additionalProperties": false
+      },
+      "Egress.DependencyID": {
+        "type": "string",
+        "enum": ["wireproxy", "wgcf", "usque", "tor", "impersonate"]
+      },
+      "Egress.HistoryResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "rotations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Egress.RotationHistoryEntry"
+            }
+          },
+          "burned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Egress.BurnedIpEntry"
+            }
+          },
+          "usage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Egress.IpUsageEntry"
+            }
+          }
+        },
+        "required": ["ok", "rotations", "burned", "usage"],
+        "additionalProperties": false
+      },
+      "Egress.Installing": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name", "version"],
+        "additionalProperties": false
+      },
+      "Egress.IpUsageEntry": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "tokens": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "firstAt": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Milliseconds since the Unix epoch"
+          },
+          "lastAt": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Milliseconds since the Unix epoch"
+          },
+          "burnedAt": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Milliseconds since the Unix epoch"
+          }
+        },
+        "required": ["ip", "requests", "tokens", "firstAt", "lastAt"],
+        "additionalProperties": false
+      },
+      "Egress.LastRequest": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Milliseconds since the Unix epoch"
+          },
+          "host": {
+            "type": "string"
+          },
+          "route": {
+            "$ref": "#/components/schemas/Egress.Mode"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/Egress.RouteReason"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "durationMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "providerID": {
+            "type": "string"
+          },
+          "modelID": {
+            "type": "string"
+          }
+        },
+        "required": ["at", "host", "route", "reason"],
+        "additionalProperties": false
+      },
+      "Egress.LastRotation": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "ipBefore": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ipAfter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Milliseconds since the Unix epoch"
+          }
+        },
+        "required": ["status", "ipBefore", "ipAfter", "at"],
+        "additionalProperties": false
+      },
+      "Egress.LogResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Egress.RequestLogEntry"
+            }
+          }
+        },
+        "required": ["ok", "entries"],
+        "additionalProperties": false
+      },
+      "Egress.Mode": {
+        "type": "string",
+        "enum": ["direct", "warp", "tor"]
+      },
+      "Egress.ModePayload": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/Egress.Mode"
+          },
+          "warpProtocol": {
+            "$ref": "#/components/schemas/Egress.WarpProtocol"
+          }
+        },
+        "required": ["mode"],
+        "additionalProperties": false
+      },
+      "Egress.OperationResult": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "state": {
+            "$ref": "#/components/schemas/Egress.PublicEgressState"
+          },
+          "error": {
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Egress.RotationOutcome"
+          },
+          "probe": {
+            "$ref": "#/components/schemas/Egress.ProbeResult"
+          }
+        },
+        "required": ["ok", "state"],
+        "additionalProperties": false
+      },
+      "Egress.Phase": {
+        "type": "string",
+        "enum": ["off", "starting", "ready", "active", "rotating", "failed", "stopping"]
+      },
+      "Egress.PreviewPayload": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": ["url"],
+        "additionalProperties": false
+      },
+      "Egress.ProbePayload": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": ["url"],
+        "additionalProperties": false
+      },
+      "Egress.ProbeResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "state": {
+            "$ref": "#/components/schemas/Egress.PublicEgressState"
+          },
+          "probe": {
+            "$ref": "#/components/schemas/Egress.ProbeResult"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": ["ok", "state"],
+        "additionalProperties": false
+      },
+      "Egress.ProbeResult": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "durationMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "error": {
+            "type": "string"
+          },
+          "exitIp": {
+            "type": "string"
+          }
+        },
+        "required": ["url", "ok", "durationMs"],
+        "additionalProperties": false
+      },
+      "Egress.Proxy": {
+        "type": "object",
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": ["configured"],
+        "additionalProperties": false
+      },
+      "Egress.PublicEgressState": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/Egress.Mode"
+          },
+          "phase": {
+            "$ref": "#/components/schemas/Egress.Phase"
+          },
+          "step": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "exitIp": {
+            "type": "string"
+          },
+          "verifiedAt": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Milliseconds since the Unix epoch"
+          },
+          "activeAt": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Milliseconds since the Unix epoch"
+          },
+          "rotatedAt": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Milliseconds since the Unix epoch"
+          },
+          "lastRotation": {
+            "$ref": "#/components/schemas/Egress.LastRotation"
+          },
+          "lastRequest": {
+            "$ref": "#/components/schemas/Egress.LastRequest"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Egress.RotationHistoryEntry"
+            }
+          },
+          "requestLog": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Egress.RequestLogEntry"
+            }
+          },
+          "ipUsage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Egress.IpUsageEntry"
+            }
+          },
+          "installing": {
+            "$ref": "#/components/schemas/Egress.Installing"
+          },
+          "warp": {
+            "$ref": "#/components/schemas/Egress.PublicWarp"
+          },
+          "tor": {
+            "$ref": "#/components/schemas/Egress.PublicTor"
+          }
+        },
+        "required": ["mode", "phase"],
+        "additionalProperties": false
+      },
+      "Egress.PublicTor": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string"
+          },
+          "socksPort": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "httpPort": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "controlPort": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "ready": {
+            "type": "boolean"
+          }
+        },
+        "required": ["host", "ready"],
+        "additionalProperties": false
+      },
+      "Egress.PublicWarp": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string"
+          },
+          "httpPort": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "socksPort": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "ready": {
+            "type": "boolean"
+          }
+        },
+        "required": ["host", "ready"],
+        "additionalProperties": false
+      },
+      "Egress.ReadinessFix": {
+        "type": "string",
+        "enum": ["setup", "test", "mode"]
+      },
+      "Egress.ReadinessItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Egress.ReadinessItemID"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          },
+          "fix": {
+            "$ref": "#/components/schemas/Egress.ReadinessFix"
+          }
+        },
+        "required": ["id", "ok", "label", "detail"],
+        "additionalProperties": false
+      },
+      "Egress.ReadinessItemID": {
+        "type": "string",
+        "enum": ["mode", "dependencies", "tunnel", "verified", "autoRotate"]
+      },
+      "Egress.ReadinessResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/Egress.Mode"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Egress.ReadinessItem"
+            }
+          }
+        },
+        "required": ["ok", "ready", "mode", "items"],
+        "additionalProperties": false
+      },
+      "Egress.RequestLogEntry": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Milliseconds since the Unix epoch"
+          },
+          "host": {
+            "type": "string"
+          },
+          "route": {
+            "$ref": "#/components/schemas/Egress.Mode"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/Egress.RouteReason"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "durationMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "providerID": {
+            "type": "string"
+          },
+          "modelID": {
+            "type": "string"
+          },
+          "ip": {
+            "type": "string"
+          }
+        },
+        "required": ["at", "host", "route", "reason"],
+        "additionalProperties": false
+      },
+      "Egress.ResetLimitsResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "deep": {
+            "type": "boolean",
+            "enum": [false]
+          },
+          "egress": {
+            "$ref": "#/components/schemas/Egress.RotationOutcome"
+          },
+          "warp": {
+            "$ref": "#/components/schemas/Egress.RotationOutcome"
+          }
+        },
+        "required": ["ok", "deep"],
+        "additionalProperties": false
+      },
+      "Egress.RotateResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "state": {
+            "$ref": "#/components/schemas/Egress.PublicEgressState"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Egress.RotationOutcome"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": ["ok", "state", "outcome"],
+        "additionalProperties": false
+      },
+      "Egress.RotationHistoryEntry": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Milliseconds since the Unix epoch"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "ipBefore": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ipAfter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "step": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "retryAfterMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["at", "mode", "status", "ipBefore", "ipAfter"],
+        "additionalProperties": false
+      },
+      "Egress.RotationOutcome": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/Egress.RotationStatus"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/Egress.Mode"
+          },
+          "ip_before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ip_after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "step": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "retryAfterMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "logTail": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["status", "mode", "ip_before", "ip_after", "steps"],
+        "additionalProperties": false
+      },
+      "Egress.RotationStatus": {
+        "type": "string",
+        "enum": ["rotated", "same_ip", "unverified", "failed"]
+      },
+      "Egress.RoutePreview": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/Egress.Mode"
+          },
+          "route": {
+            "$ref": "#/components/schemas/Egress.Mode"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/Egress.RouteReason"
+          },
+          "needsTunnel": {
+            "type": "boolean"
+          },
+          "transport": {
+            "type": "string"
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": ["ok", "url", "mode", "ready"],
+        "additionalProperties": false
+      },
+      "Egress.RouteReason": {
+        "type": "string",
+        "enum": ["selected", "loopback", "private", "no_proxy", "tor-host", "not-tor-host", "not-ready"]
+      },
+      "Egress.Settings": {
+        "type": "object",
+        "properties": {
+          "autoRotate": {
+            "type": "boolean"
+          },
+          "autoRotateMaxPerHour": {
+            "type": "integer",
+            "maximum": 9007199254740991,
+            "exclusiveMinimum": 0
+          },
+          "egress": {
+            "$ref": "#/components/schemas/Egress.Mode"
+          },
+          "warpProtocol": {
+            "$ref": "#/components/schemas/Egress.WarpProtocol"
+          },
+          "resumeAfterRotation": {
+            "type": "boolean"
+          },
+          "egressIdentity": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "autoRotate",
+          "autoRotateMaxPerHour",
+          "egress",
+          "warpProtocol",
+          "resumeAfterRotation",
+          "egressIdentity"
+        ],
+        "additionalProperties": false
+      },
+      "Egress.SettingsPatch": {
+        "type": "object",
+        "properties": {
+          "autoRotate": {
+            "type": "boolean"
+          },
+          "autoRotateMaxPerHour": {
+            "type": "integer",
+            "maximum": 9007199254740991,
+            "exclusiveMinimum": 0
+          },
+          "egress": {
+            "$ref": "#/components/schemas/Egress.Mode"
+          },
+          "warpProtocol": {
+            "$ref": "#/components/schemas/Egress.WarpProtocol"
+          },
+          "resumeAfterRotation": {
+            "type": "boolean"
+          },
+          "egressIdentity": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Egress.SettingsResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/Egress.Settings"
+          },
+          "sources": {
+            "$ref": "#/components/schemas/Egress.SettingsSources"
+          },
+          "settingsPath": {
+            "type": "string"
+          },
+          "egressState": {
+            "$ref": "#/components/schemas/Egress.PublicEgressState"
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Egress.Dependency"
+            }
+          },
+          "proxy": {
+            "$ref": "#/components/schemas/Egress.Proxy"
+          },
+          "missing": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": ["ok", "settings", "sources", "settingsPath", "egressState", "dependencies", "proxy", "missing"],
+        "additionalProperties": false
+      },
+      "Egress.SettingsSources": {
+        "type": "object",
+        "properties": {
+          "autoRotate": {
+            "$ref": "#/components/schemas/Egress.Source"
+          },
+          "autoRotateMaxPerHour": {
+            "$ref": "#/components/schemas/Egress.Source"
+          },
+          "egress": {
+            "$ref": "#/components/schemas/Egress.Source"
+          },
+          "warpProtocol": {
+            "$ref": "#/components/schemas/Egress.Source"
+          },
+          "resumeAfterRotation": {
+            "$ref": "#/components/schemas/Egress.Source"
+          },
+          "egressIdentity": {
+            "$ref": "#/components/schemas/Egress.Source"
+          }
+        },
+        "required": [
+          "autoRotate",
+          "autoRotateMaxPerHour",
+          "egress",
+          "warpProtocol",
+          "resumeAfterRotation",
+          "egressIdentity"
+        ],
+        "additionalProperties": false
+      },
+      "Egress.Source": {
+        "type": "string",
+        "enum": ["env", "file", "default"]
+      },
+      "Egress.StatusResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "state": {
+            "$ref": "#/components/schemas/Egress.PublicEgressState"
+          }
+        },
+        "required": ["ok", "state"],
+        "additionalProperties": false
+      },
+      "Egress.TestPayload": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Egress.WarpProtocol": {
+        "type": "string",
+        "enum": ["wireguard", "masque"]
       },
       "Event.ID": {
         "type": "string",

@@ -118,6 +118,8 @@ import { BrowserTunnelHost } from "@opencode/plugin-browser/experimental/tunnel-
 import { BrowserTunnelGateway } from "../experimental/browser-tunnel.js"
 import { CommandPlugin } from "./command.js"
 import { IdentityPlugin } from "./identity.js"
+import { EgressAutoRotatePlugin } from "./egress-auto-rotate.js"
+import { EgressIdentityPlugin } from "./egress-identity.js"
 import { ForkNoticePlugin } from "./fork-notice.js"
 import { HomeMemoryPlugin } from "./home-memory.js"
 import { PlanPlugin } from "./plan.js"
@@ -332,8 +334,9 @@ export const list = Effect.fn("PluginInternal.list")(function* () {
           source: { type: "builtin" },
         }) satisfies Generation,
     )
+  const egress = flags.enabled("egress") ? [EgressAutoRotatePlugin.Plugin, EgressIdentityPlugin.Plugin] : []
   return {
-    pre: resolve(pre),
+    pre: resolve([...pre, ...egress]),
     post: resolve(post),
   }
 })

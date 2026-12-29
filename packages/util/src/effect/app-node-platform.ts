@@ -4,6 +4,7 @@ import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem"
 import * as NodePath from "@effect/platform-node/NodePath"
 import { Effect, FileSystem, Layer, Path } from "effect"
 import { FetchHttpClient, HttpClient } from "effect/http"
+import { isRoutedFetch, markRoutedFetch, routeFetch, type RouteTarget } from "../egress-router.js"
 import { makeGlobalNode } from "./app-node.js"
 
 export const filesystem = makeGlobalNode({ service: FileSystem.FileSystem, layer: NodeFileSystem.layer, deps: [] })
@@ -19,7 +20,16 @@ export const fetchLayer = (fetch?: Fetch) =>
     FetchHttpClient.Fetch,
     Effect.gen(function* () {
       // Bun's `typeof fetch` adds `preconnect`, which nothing here calls.
-      return fetch ? (fetch as typeof globalThis.fetch) : yield* FetchHttpClient.Fetch
+      const base = fetch ? (fetch as typeof globalThis.fetch) : yield* FetchHttpClient.Fetch
+      if (isRoutedFetch(base)) return base
+      const explicit = fetch !== undefined
+      const routed = (async (input: Parameters<typeof globalThis.fetch>[0], init?: RequestInit): Promise<Response> => {
+        return routeFetch(input as RouteTarget, init, {
+          baseFetch: base,
+          baseTransport: explicit ? "custom" : "native",
+        })
+      }) as typeof globalThis.fetch
+      return markRoutedFetch(routed)
     }),
   )
 export const httpFetch = makeGlobalNode({ service: FetchHttpClient.Fetch, layer: fetchLayer(), deps: [] })

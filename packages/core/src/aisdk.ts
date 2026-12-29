@@ -32,6 +32,9 @@ import {
   type ToolMessage,
   type UsageInput,
 } from "@opencode/ai/effect"
+import { noteIpUsage } from "@opencode/util/egress-history"
+import { decideRoute, markRoutedFetch, routeFetch } from "@opencode/util/egress-router"
+import { getEgressSnapshot, markEgressRequest } from "@opencode/util/egress-state"
 import { isRecord } from "@opencode/util/record"
 import { Cause, Context, Effect, Layer, Option, Schema, Scope, Struct } from "effect"
 import { FetchHttpClient } from "effect/http"
@@ -39,6 +42,7 @@ import { AsyncLocalStorage } from "node:async_hooks"
 import type { ID, RuntimeInfo } from "./model.js"
 import { AISDKNative } from "./aisdk-native.js"
 import { AISDKProvider } from "./aisdk-provider.js"
+import { waitEgressReady } from "./egress-service.js"
 import { foreignConnectionKeys } from "./model/inherit.js"
 import { ClaudeInstructions } from "./plugin/provider/claude-agent/instructions.js"
 import { ClaudeSystemPrompt } from "./plugin/provider/claude-agent/language-model/system-prompt.js"
@@ -112,7 +116,8 @@ function prepareOptions(
     body: projected.body,
   }
 
-  options.fetch = (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+  options.fetch = async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    const startedAt = Date.now()
     const opts = { ...(init ?? {}) }
     if (typeof opts.body === "string" && model.body !== undefined) {
       const decoded = Option.getOrUndefined(decodeJsonRecord(opts.body))
@@ -121,7 +126,20 @@ function prepareOptions(
       }
     }
     const target = settings.apiKey === IDENTITY_KEY ? identityBearer(input, opts, bearer?.()) : { input, init: opts }
-    return (callFetch.getStore() ?? outbound)(target.input, target.init)
+    await waitEgressReady()
+    const snapshot = getEgressSnapshot()
+    const decision = decideRoute(snapshot.mode, target.input, snapshot)
+    const response = await (callFetch.getStore() ?? outbound)(target.input, target.init)
+    if (decision.route !== "direct") {
+      markEgressRequest(decision.route, decision.host, decision.reason, {
+        status: response.status,
+        durationMs: Date.now() - startedAt,
+        providerID: String(model.providerID),
+        modelID: String(model.modelID ?? model.id),
+      })
+      if (snapshot.mode === decision.route && snapshot.exitIp) noteIpUsage(snapshot.exitIp)
+    }
+    return response
   }
 
   return options
@@ -346,10 +364,15 @@ function invalid(cause: unknown): never {
 export function requestFetch(settings: Provider.Settings): typeof globalThis.fetch | undefined {
   const custom = settings.fetch
   if (Provider.tls(settings) !== undefined || !isFetch(custom)) return undefined
-  return Object.assign(
-    (input: Parameters<typeof fetch>[0], init?: BunFetchRequestInit) => custom(input, { ...init, timeout: false }),
+  const routed = Object.assign(
+    (input: Parameters<typeof fetch>[0], init?: BunFetchRequestInit) =>
+      routeFetch(input, { ...init, timeout: false } as RequestInit, {
+        baseFetch: custom,
+        baseTransport: "custom",
+      }),
     { preconnect: custom.preconnect },
   )
+  return markRoutedFetch(routed)
 }
 
 // The AI SDK reports a failed response as an `APICallError`; the package classifies the response it describes. A

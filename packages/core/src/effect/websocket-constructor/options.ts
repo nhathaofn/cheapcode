@@ -1,4 +1,6 @@
 import type { Socket } from "effect/socket"
+import { decideRoute } from "@opencode/util/egress-router"
+import { EgressNotReadyError, getEgressSnapshot } from "@opencode/util/egress-state"
 
 type Environment = Readonly<Record<string, string | undefined>>
 
@@ -21,7 +23,7 @@ const bypassesProxy = (url: URL, value: string | undefined) => {
 
 export const proxy = (value: string, environment: Environment = process.env) => {
   const url = new URL(value)
-  if (["127.0.0.1", "localhost", "::1"].includes(url.hostname)) return undefined
+  if (["127.0.0.1", "localhost", "::1", "[::1]"].includes(url.hostname)) return undefined
   if (bypassesProxy(url, environmentValue(environment, "NO_PROXY"))) return undefined
   const protocolProxy = url.protocol === "wss:" ? "WSS_PROXY" : "WS_PROXY"
   const standardProxy = url.protocol === "wss:" ? "HTTPS_PROXY" : "HTTP_PROXY"
@@ -30,6 +32,23 @@ export const proxy = (value: string, environment: Environment = process.env) => 
     environmentValue(environment, standardProxy) ??
     environmentValue(environment, "ALL_PROXY")
   )
+}
+
+export const routeProxy = (value: string, environment: Environment = process.env): string | undefined => {
+  const snapshot = getEgressSnapshot()
+  if (snapshot.mode === "direct") return proxy(value, environment)
+  const decision = decideRoute(snapshot.mode, value, snapshot)
+  if (decision.reason === "not-ready") throw new EgressNotReadyError(snapshot)
+  if (decision.route === "direct") return undefined
+  const proxyUrl =
+    decision.route === "warp" ? snapshot.warp?.httpUrl : snapshot.tor?.httpUrl
+  if (!proxyUrl) {
+    throw new EgressNotReadyError(
+      snapshot,
+      decision.route === "warp" ? "WARP proxy endpoint is missing" : "Tor HTTP bridge endpoint is missing",
+    )
+  }
+  return proxyUrl
 }
 
 export const constructorOptions = (

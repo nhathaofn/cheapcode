@@ -2041,6 +2041,138 @@ pub fn experimental_artifacts_view(input: &ExperimentalArtifactsViewInput) -> Ca
     call
 }
 
+/// `GET /api/experimental/egress` (`egress.get`)
+pub fn experimental_egress_get() -> Call<ExperimentalEgressGetOutput> {
+    Call::new("GET", "/api/experimental/egress".to_owned(), Reply::Json, 200, &[400, 401, 503])
+}
+
+/// `GET /api/experimental/egress/client` (`egress.client`)
+pub fn experimental_egress_client() -> Call<ExperimentalEgressClientOutput> {
+    Call::new("GET", "/api/experimental/egress/client".to_owned(), Reply::Json, 200, &[400, 401, 403, 503])
+}
+
+/// `GET /api/experimental/egress/readiness` (`egress.readiness`)
+pub fn experimental_egress_readiness() -> Call<ExperimentalEgressReadinessOutput> {
+    Call::new("GET", "/api/experimental/egress/readiness".to_owned(), Reply::Json, 200, &[400, 401, 503])
+}
+
+/// `GET /api/experimental/egress/settings` (`egress.settings.get`)
+pub fn experimental_egress_settings_get() -> Call<ExperimentalEgressSettingsGetOutput> {
+    Call::new("GET", "/api/experimental/egress/settings".to_owned(), Reply::Json, 200, &[400, 401, 503])
+}
+
+/// `POST /api/experimental/egress/settings` (`egress.settings.set`)
+pub fn experimental_egress_settings_set(
+    input: &ExperimentalEgressSettingsSetInput,
+) -> Call<ExperimentalEgressSettingsSetOutput> {
+    let mut call =
+        Call::new("POST", "/api/experimental/egress/settings".to_owned(), Reply::Json, 200, &[400, 401, 503]);
+    call.object();
+    if let Some(value) = &input.auto_rotate {
+        call.field("autoRotate", value);
+    }
+    if let Some(value) = &input.auto_rotate_max_per_hour {
+        call.field("autoRotateMaxPerHour", value);
+    }
+    if let Some(value) = &input.egress {
+        call.field("egress", value);
+    }
+    if let Some(value) = &input.warp_protocol {
+        call.field("warpProtocol", value);
+    }
+    if let Some(value) = &input.resume_after_rotation {
+        call.field("resumeAfterRotation", value);
+    }
+    if let Some(value) = &input.egress_identity {
+        call.field("egressIdentity", value);
+    }
+    call
+}
+
+/// `POST /api/experimental/egress/setup` (`egress.setup`)
+pub fn experimental_egress_setup() -> Call<ExperimentalEgressSetupOutput> {
+    Call::new("POST", "/api/experimental/egress/setup".to_owned(), Reply::Json, 200, &[400, 401, 503])
+}
+
+/// `POST /api/experimental/egress/test` (`egress.test`)
+pub fn experimental_egress_test(input: &ExperimentalEgressTestInput) -> Call<ExperimentalEgressTestOutput> {
+    let mut call = Call::new("POST", "/api/experimental/egress/test".to_owned(), Reply::Json, 200, &[400, 401, 503]);
+    call.object();
+    if let Some(value) = &input.url {
+        call.field("url", value);
+    }
+    call
+}
+
+/// `POST /api/experimental/egress/rotate` (`egress.rotate`)
+pub fn experimental_egress_rotate() -> Call<ExperimentalEgressRotateOutput> {
+    Call::new("POST", "/api/experimental/egress/rotate".to_owned(), Reply::Json, 200, &[400, 401, 503])
+}
+
+/// `POST /api/experimental/egress/stop` (`egress.stop`)
+pub fn experimental_egress_stop() -> Call<ExperimentalEgressStopOutput> {
+    Call::new("POST", "/api/experimental/egress/stop".to_owned(), Reply::Json, 200, &[400, 401, 503])
+}
+
+/// `POST /api/experimental/egress/mode` (`egress.mode.set`)
+pub fn experimental_egress_mode_set(input: &ExperimentalEgressModeSetInput) -> Call<ExperimentalEgressModeSetOutput> {
+    let mut call = Call::new("POST", "/api/experimental/egress/mode".to_owned(), Reply::Json, 200, &[400, 401, 503]);
+    call.object();
+    call.field("mode", &input.mode);
+    if let Some(value) = &input.warp_protocol {
+        call.field("warpProtocol", value);
+    }
+    call
+}
+
+/// `GET /api/experimental/egress/history` (`egress.history`)
+pub fn experimental_egress_history() -> Call<ExperimentalEgressHistoryOutput> {
+    Call::new("GET", "/api/experimental/egress/history".to_owned(), Reply::Json, 200, &[400, 401, 503])
+}
+
+/// `GET /api/experimental/egress/log` (`egress.log`)
+pub fn experimental_egress_log() -> Call<ExperimentalEgressLogOutput> {
+    Call::new("GET", "/api/experimental/egress/log".to_owned(), Reply::Json, 200, &[400, 401, 503])
+}
+
+/// `POST /api/experimental/egress/burned/clear` (`egress.burned.clear`)
+pub fn experimental_egress_burned_clear() -> Call<ExperimentalEgressBurnedClearOutput> {
+    Call::new("POST", "/api/experimental/egress/burned/clear".to_owned(), Reply::Json, 200, &[400, 401, 503])
+}
+
+/// `POST /api/experimental/egress/reset-limits` (`egress.resetLimits`)
+pub fn experimental_egress_reset_limits(
+    input: &ExperimentalEgressResetLimitsInput,
+) -> Call<ExperimentalEgressResetLimitsOutput> {
+    let mut call =
+        Call::new("POST", "/api/experimental/egress/reset-limits".to_owned(), Reply::Json, 200, &[400, 401, 503]);
+    if let Some(value) = &input.mode {
+        call.query("mode", value);
+    }
+    call
+}
+
+/// `POST /api/experimental/egress/history/clear` (`egress.clearHistory`)
+pub fn experimental_egress_clear_history() -> Call<ExperimentalEgressClearHistoryOutput> {
+    Call::new("POST", "/api/experimental/egress/history/clear".to_owned(), Reply::Json, 200, &[400, 401, 503])
+}
+
+/// `POST /api/experimental/egress/preview` (`egress.preview`)
+pub fn experimental_egress_preview(input: &ExperimentalEgressPreviewInput) -> Call<ExperimentalEgressPreviewOutput> {
+    let mut call = Call::new("POST", "/api/experimental/egress/preview".to_owned(), Reply::Json, 200, &[400, 401, 503]);
+    call.object();
+    call.field("url", &input.url);
+    call
+}
+
+/// `POST /api/experimental/egress/probe` (`egress.probe`)
+pub fn experimental_egress_probe(input: &ExperimentalEgressProbeInput) -> Call<ExperimentalEgressProbeOutput> {
+    let mut call = Call::new("POST", "/api/experimental/egress/probe".to_owned(), Reply::Json, 200, &[400, 401, 503]);
+    call.object();
+    call.field("url", &input.url);
+    call
+}
+
 /// `GET /api/experimental/job` (`job.list`)
 pub fn experimental_job_list(input: &ExperimentalJobListInput) -> Call<ExperimentalJobListOutput> {
     let mut call = Call::new("GET", "/api/experimental/job".to_owned(), Reply::Data, 200, &[400, 401, 404]);
@@ -3640,6 +3772,51 @@ pub fn probe(name: &str, input: &serde_json::Value) -> Option<Result<Call<serde_
             })
             .cast())
         })()),
+        "experimental.egress.get" => Some((|| Ok(experimental_egress_get().cast()))()),
+        "experimental.egress.client" => Some((|| Ok(experimental_egress_client().cast()))()),
+        "experimental.egress.readiness" => Some((|| Ok(experimental_egress_readiness().cast()))()),
+        "experimental.egress.settings.get" => Some((|| Ok(experimental_egress_settings_get().cast()))()),
+        "experimental.egress.settings.set" => Some((|| {
+            Ok(experimental_egress_settings_set(&ExperimentalEgressSettingsSetInput {
+                auto_rotate: field(input, "autoRotate")?,
+                auto_rotate_max_per_hour: field(input, "autoRotateMaxPerHour")?,
+                egress: field(input, "egress")?,
+                warp_protocol: field(input, "warpProtocol")?,
+                resume_after_rotation: field(input, "resumeAfterRotation")?,
+                egress_identity: field(input, "egressIdentity")?,
+            })
+            .cast())
+        })()),
+        "experimental.egress.setup" => Some((|| Ok(experimental_egress_setup().cast()))()),
+        "experimental.egress.test" => {
+            Some((|| Ok(experimental_egress_test(&ExperimentalEgressTestInput { url: field(input, "url")? }).cast()))())
+        }
+        "experimental.egress.rotate" => Some((|| Ok(experimental_egress_rotate().cast()))()),
+        "experimental.egress.stop" => Some((|| Ok(experimental_egress_stop().cast()))()),
+        "experimental.egress.mode.set" => Some((|| {
+            Ok(experimental_egress_mode_set(&ExperimentalEgressModeSetInput {
+                mode: field(input, "mode")?,
+                warp_protocol: field(input, "warpProtocol")?,
+            })
+            .cast())
+        })()),
+        "experimental.egress.history" => Some((|| Ok(experimental_egress_history().cast()))()),
+        "experimental.egress.log" => Some((|| Ok(experimental_egress_log().cast()))()),
+        "experimental.egress.burned.clear" => Some((|| Ok(experimental_egress_burned_clear().cast()))()),
+        "experimental.egress.resetLimits" => Some((|| {
+            Ok(experimental_egress_reset_limits(&ExperimentalEgressResetLimitsInput { mode: field(input, "mode")? })
+                .cast())
+        })()),
+        "experimental.egress.clearHistory" => Some((|| Ok(experimental_egress_clear_history().cast()))()),
+        "experimental.egress.preview" => Some((|| {
+            Ok(experimental_egress_preview(&ExperimentalEgressPreviewInput { url: field(input, "url")? }).cast())
+        })()),
+        "experimental.egress.probe" => {
+            Some(
+                (|| Ok(experimental_egress_probe(&ExperimentalEgressProbeInput { url: field(input, "url")? }).cast()))(
+                ),
+            )
+        }
         "experimental.job.list" => Some((|| {
             Ok(experimental_job_list(&ExperimentalJobListInput {
                 session_id: field(input, "sessionID")?,

@@ -308,6 +308,29 @@ import type {
   ExperimentalArtifactsUpdateOutput,
   ExperimentalArtifactsDeleteInput,
   ExperimentalArtifactsDeleteOutput,
+  ExperimentalEgressGetOutput,
+  ExperimentalEgressClientOutput,
+  ExperimentalEgressReadinessOutput,
+  ExperimentalEgressSettingsGetOutput,
+  ExperimentalEgressSettingsSetInput,
+  ExperimentalEgressSettingsSetOutput,
+  ExperimentalEgressSetupOutput,
+  ExperimentalEgressTestInput,
+  ExperimentalEgressTestOutput,
+  ExperimentalEgressRotateOutput,
+  ExperimentalEgressStopOutput,
+  ExperimentalEgressModeSetInput,
+  ExperimentalEgressModeSetOutput,
+  ExperimentalEgressHistoryOutput,
+  ExperimentalEgressLogOutput,
+  ExperimentalEgressBurnedClearOutput,
+  ExperimentalEgressResetLimitsInput,
+  ExperimentalEgressResetLimitsOutput,
+  ExperimentalEgressClearHistoryOutput,
+  ExperimentalEgressPreviewInput,
+  ExperimentalEgressPreviewOutput,
+  ExperimentalEgressProbeInput,
+  ExperimentalEgressProbeOutput,
   ExperimentalJobListInput,
   ExperimentalJobListOutput,
   ExperimentalJobCancelInput,
@@ -2046,6 +2069,92 @@ const EndpointExperimentalArtifactsDelete =
       }).pipe(Effect.mapError(mapClientError)),
     )
 
+const EndpointExperimentalEgressGet = (raw: RawClient["server.experimental"]) => () =>
+  preserveEffect<ExperimentalEgressGetOutput>()(raw["egress.get"]({}).pipe(Effect.mapError(mapClientError)))
+
+const EndpointExperimentalEgressClient = (raw: RawClient["server.experimental"]) => () =>
+  preserveEffect<ExperimentalEgressClientOutput>()(raw["egress.client"]({}).pipe(Effect.mapError(mapClientError)))
+
+const EndpointExperimentalEgressReadiness = (raw: RawClient["server.experimental"]) => () =>
+  preserveEffect<ExperimentalEgressReadinessOutput>()(raw["egress.readiness"]({}).pipe(Effect.mapError(mapClientError)))
+
+const EndpointExperimentalEgressSettingsGet = (raw: RawClient["server.experimental"]) => () =>
+  preserveEffect<ExperimentalEgressSettingsGetOutput>()(
+    raw["egress.settings.get"]({}).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointExperimentalEgressSettingsSet =
+  (raw: RawClient["server.experimental"]) => (input?: ExperimentalEgressSettingsSetInput) =>
+    preserveEffect<ExperimentalEgressSettingsSetOutput>()(
+      raw["egress.settings.set"]({
+        payload: {
+          autoRotate: input?.["autoRotate"],
+          autoRotateMaxPerHour: input?.["autoRotateMaxPerHour"],
+          egress: input?.["egress"],
+          warpProtocol: input?.["warpProtocol"],
+          resumeAfterRotation: input?.["resumeAfterRotation"],
+          egressIdentity: input?.["egressIdentity"],
+        },
+      }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalEgressSetup = (raw: RawClient["server.experimental"]) => () =>
+  preserveEffect<ExperimentalEgressSetupOutput>()(raw["egress.setup"]({}).pipe(Effect.mapError(mapClientError)))
+
+const EndpointExperimentalEgressTest =
+  (raw: RawClient["server.experimental"]) => (input?: ExperimentalEgressTestInput) =>
+    preserveEffect<ExperimentalEgressTestOutput>()(
+      raw["egress.test"]({ payload: { url: input?.["url"] } }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalEgressRotate = (raw: RawClient["server.experimental"]) => () =>
+  preserveEffect<ExperimentalEgressRotateOutput>()(raw["egress.rotate"]({}).pipe(Effect.mapError(mapClientError)))
+
+const EndpointExperimentalEgressStop = (raw: RawClient["server.experimental"]) => () =>
+  preserveEffect<ExperimentalEgressStopOutput>()(raw["egress.stop"]({}).pipe(Effect.mapError(mapClientError)))
+
+const EndpointExperimentalEgressModeSet =
+  (raw: RawClient["server.experimental"]) => (input: ExperimentalEgressModeSetInput) =>
+    preserveEffect<ExperimentalEgressModeSetOutput>()(
+      raw["egress.mode.set"]({ payload: { mode: input["mode"], warpProtocol: input["warpProtocol"] } }).pipe(
+        Effect.mapError(mapClientError),
+      ),
+    )
+
+const EndpointExperimentalEgressHistory = (raw: RawClient["server.experimental"]) => () =>
+  preserveEffect<ExperimentalEgressHistoryOutput>()(raw["egress.history"]({}).pipe(Effect.mapError(mapClientError)))
+
+const EndpointExperimentalEgressLog = (raw: RawClient["server.experimental"]) => () =>
+  preserveEffect<ExperimentalEgressLogOutput>()(raw["egress.log"]({}).pipe(Effect.mapError(mapClientError)))
+
+const EndpointExperimentalEgressBurnedClear = (raw: RawClient["server.experimental"]) => () =>
+  preserveEffect<ExperimentalEgressBurnedClearOutput>()(
+    raw["egress.burned.clear"]({}).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointExperimentalEgressResetLimits =
+  (raw: RawClient["server.experimental"]) => (input?: ExperimentalEgressResetLimitsInput) =>
+    preserveEffect<ExperimentalEgressResetLimitsOutput>()(
+      raw["egress.resetLimits"]({ query: { mode: input?.["mode"] } }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalEgressClearHistory = (raw: RawClient["server.experimental"]) => () =>
+  preserveEffect<ExperimentalEgressClearHistoryOutput>()(
+    raw["egress.clearHistory"]({}).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointExperimentalEgressPreview =
+  (raw: RawClient["server.experimental"]) => (input: ExperimentalEgressPreviewInput) =>
+    preserveEffect<ExperimentalEgressPreviewOutput>()(
+      raw["egress.preview"]({ payload: { url: input["url"] } }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalEgressProbe =
+  (raw: RawClient["server.experimental"]) => (input: ExperimentalEgressProbeInput) =>
+    preserveEffect<ExperimentalEgressProbeOutput>()(
+      raw["egress.probe"]({ payload: { url: input["url"] } }).pipe(Effect.mapError(mapClientError)),
+    )
+
 const EndpointExperimentalJobList = (raw: RawClient["server.experimental"]) => (input?: ExperimentalJobListInput) =>
   preserveEffect<ExperimentalJobListOutput>()(
     raw["job.list"]({
@@ -2290,6 +2399,24 @@ const adaptGroupExperimental = (raw: RawClient["server.experimental"]) => ({
     get: EndpointExperimentalArtifactsGet(raw),
     update: EndpointExperimentalArtifactsUpdate(raw),
     delete: EndpointExperimentalArtifactsDelete(raw),
+  },
+  egress: {
+    get: EndpointExperimentalEgressGet(raw),
+    client: EndpointExperimentalEgressClient(raw),
+    readiness: EndpointExperimentalEgressReadiness(raw),
+    settings: { get: EndpointExperimentalEgressSettingsGet(raw), set: EndpointExperimentalEgressSettingsSet(raw) },
+    setup: EndpointExperimentalEgressSetup(raw),
+    test: EndpointExperimentalEgressTest(raw),
+    rotate: EndpointExperimentalEgressRotate(raw),
+    stop: EndpointExperimentalEgressStop(raw),
+    mode: { set: EndpointExperimentalEgressModeSet(raw) },
+    history: EndpointExperimentalEgressHistory(raw),
+    log: EndpointExperimentalEgressLog(raw),
+    burned: { clear: EndpointExperimentalEgressBurnedClear(raw) },
+    resetLimits: EndpointExperimentalEgressResetLimits(raw),
+    clearHistory: EndpointExperimentalEgressClearHistory(raw),
+    preview: EndpointExperimentalEgressPreview(raw),
+    probe: EndpointExperimentalEgressProbe(raw),
   },
   job: { list: EndpointExperimentalJobList(raw), cancel: EndpointExperimentalJobCancel(raw) },
   machine: {

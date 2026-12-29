@@ -1498,6 +1498,7 @@ declare module "opencode:plugin" {
       mcp_apps?: boolean
       sidebar_multi_select?: boolean
       side_threads?: boolean
+      egress?: boolean
       video_generate?: boolean | {
         model?: ConfigModelShort | {
           providerID: string
@@ -1730,6 +1731,295 @@ declare module "opencode:plugin" {
   }>
 
   export type CredentialValue = CredentialOAuth | CredentialKey | CredentialExternal
+
+  export type EgressBurnedClearResponse = {
+    ok: true
+    state: EgressPublicEgressState
+    burned: EgressBurnedIpEntry[]
+  }
+
+  export type EgressBurnedIpEntry = {
+    ip: string
+    at: number
+    reason: string
+    mode?: string
+  }
+
+  export type EgressClientResponse = {
+    ok: true
+    mode: EgressMode
+    phase: EgressPhase
+    ready: boolean
+    exitIp?: string
+    step?: string
+    error?: string
+    warp?: EgressClientWarp
+    tor?: EgressClientTor
+    lastRequest?: EgressLastRequest
+  }
+
+  export type EgressClientTor = {
+    socksUrl: string
+    httpUrl: string
+    httpPort?: number
+    controlPort?: number
+  }
+
+  export type EgressClientWarp = {
+    httpUrl: string
+    socksUrl?: string
+    healthPort?: number
+  }
+
+  export type EgressDependency = {
+    id: EgressDependencyID
+    name: string
+    version?: string
+    installed: boolean
+    path?: string
+    detail: string
+    hint: string
+  }
+
+  export type EgressDependencyID = "wireproxy" | "wgcf" | "usque" | "tor" | "impersonate"
+
+  export type EgressHistoryResponse = {
+    ok: true
+    rotations: EgressRotationHistoryEntry[]
+    burned: EgressBurnedIpEntry[]
+    usage: EgressIpUsageEntry[]
+  }
+
+  export type EgressInstalling = {
+    id: string
+    name: string
+    version: string
+  }
+
+  export type EgressIpUsageEntry = {
+    ip: string
+    requests: number
+    tokens: number
+    firstAt: number
+    lastAt: number
+    burnedAt?: number
+  }
+
+  export type EgressLastRequest = {
+    at: number
+    host: string
+    route: EgressMode
+    reason: EgressRouteReason
+    status?: number
+    durationMs?: number
+    providerID?: string
+    modelID?: string
+  }
+
+  export type EgressLastRotation = {
+    status: string
+    ipBefore: string | null
+    ipAfter: string | null
+    at: number
+  }
+
+  export type EgressLogResponse = {
+    ok: true
+    entries: EgressRequestLogEntry[]
+  }
+
+  export type EgressMode = "direct" | "warp" | "tor"
+
+  export type EgressOperationResult = {
+    ok: boolean
+    state: EgressPublicEgressState
+    error?: string
+    outcome?: EgressRotationOutcome
+    probe?: EgressProbeResult
+  }
+
+  export type EgressPhase = "off" | "starting" | "ready" | "active" | "rotating" | "failed" | "stopping"
+
+  export type EgressProbeResponse = {
+    ok: boolean
+    state: EgressPublicEgressState
+    probe?: EgressProbeResult
+    error?: string
+  }
+
+  export type EgressProbeResult = {
+    url: string
+    ok: boolean
+    status?: number
+    durationMs: number
+    error?: string
+    exitIp?: string
+  }
+
+  export type EgressProxy = {
+    configured: boolean
+    value?: string
+  }
+
+  export type EgressPublicEgressState = {
+    mode: EgressMode
+    phase: EgressPhase
+    step?: string
+    error?: string
+    retryable?: boolean
+    exitIp?: string
+    verifiedAt?: number
+    activeAt?: number
+    rotatedAt?: number
+    lastRotation?: EgressLastRotation
+    lastRequest?: EgressLastRequest
+    history?: EgressRotationHistoryEntry[]
+    requestLog?: EgressRequestLogEntry[]
+    ipUsage?: EgressIpUsageEntry[]
+    installing?: EgressInstalling
+    warp?: EgressPublicWarp
+    tor?: EgressPublicTor
+  }
+
+  export type EgressPublicTor = {
+    host: string
+    socksPort?: number
+    httpPort?: number
+    controlPort?: number
+    ready: boolean
+  }
+
+  export type EgressPublicWarp = {
+    host: string
+    httpPort?: number
+    socksPort?: number
+    ready: boolean
+  }
+
+  export type EgressReadinessFix = "setup" | "test" | "mode"
+
+  export type EgressReadinessItem = {
+    id: EgressReadinessItemID
+    ok: boolean
+    label: string
+    detail: string
+    hint?: string
+    fix?: EgressReadinessFix
+  }
+
+  export type EgressReadinessItemID = "mode" | "dependencies" | "tunnel" | "verified" | "autoRotate"
+
+  export type EgressReadinessResponse = {
+    ok: true
+    ready: boolean
+    mode: EgressMode
+    items: EgressReadinessItem[]
+  }
+
+  export type EgressRequestLogEntry = {
+    at: number
+    host: string
+    route: EgressMode
+    reason: EgressRouteReason
+    status?: number
+    durationMs?: number
+    providerID?: string
+    modelID?: string
+    ip?: string
+  }
+
+  export type EgressResetLimitsResponse = {
+    ok: true
+    deep: false
+    egress?: EgressRotationOutcome
+    warp?: EgressRotationOutcome
+  }
+
+  export type EgressRotateResponse = {
+    ok: boolean
+    state: EgressPublicEgressState
+    outcome: EgressRotationOutcome
+    error?: string
+  }
+
+  export type EgressRotationHistoryEntry = {
+    at: number
+    mode: string
+    status: string
+    ipBefore: string | null
+    ipAfter: string | null
+    step?: string
+    error?: string
+    retryAfterMs?: number
+  }
+
+  export type EgressRotationOutcome = {
+    status: EgressRotationStatus
+    mode: EgressMode
+    ip_before: string | null
+    ip_after: string | null
+    steps: string[]
+    step?: string
+    error?: string
+    retryAfterMs?: number
+    logTail?: string[]
+  }
+
+  export type EgressRotationStatus = "rotated" | "same_ip" | "unverified" | "failed"
+
+  export type EgressRoutePreview = {
+    ok: boolean
+    url: string
+    host?: string
+    mode: EgressMode
+    route?: EgressMode
+    reason?: EgressRouteReason
+    needsTunnel?: boolean
+    transport?: string
+    ready: boolean
+    error?: string
+  }
+
+  export type EgressRouteReason = "selected" | "loopback" | "private" | "no_proxy" | "tor-host" | "not-tor-host" | "not-ready"
+
+  export type EgressSettings = {
+    autoRotate: boolean
+    autoRotateMaxPerHour: number
+    egress: EgressMode
+    warpProtocol: EgressWarpProtocol
+    resumeAfterRotation: boolean
+    egressIdentity: boolean
+  }
+
+  export type EgressSettingsResponse = {
+    ok: boolean
+    settings: EgressSettings
+    sources: EgressSettingsSources
+    settingsPath: string
+    egressState: EgressPublicEgressState
+    dependencies: EgressDependency[]
+    proxy: EgressProxy
+    missing: number
+    error?: string
+  }
+
+  export type EgressSettingsSources = {
+    autoRotate: EgressSource
+    autoRotateMaxPerHour: EgressSource
+    egress: EgressSource
+    warpProtocol: EgressSource
+    resumeAfterRotation: EgressSource
+    egressIdentity: EgressSource
+  }
+
+  export type EgressSource = "env" | "file" | "default"
+
+  export type EgressStatusResponse = {
+    ok: true
+    state: EgressPublicEgressState
+  }
+
+  export type EgressWarpProtocol = "wireguard" | "masque"
 
   export type EventID = string
 
@@ -5115,6 +5405,49 @@ declare module "opencode:plugin" {
             mcp_apps?: boolean | null
           }
         }) => Promise<void>
+      }
+      egress: {
+        burned: {
+          clear: (input?: {}) => Promise<EgressBurnedClearResponse>
+        }
+        clearHistory: (input?: {}) => Promise<EgressHistoryResponse>
+        client: (input?: {}) => Promise<EgressClientResponse>
+        get: (input?: {}) => Promise<EgressStatusResponse>
+        history: (input?: {}) => Promise<EgressHistoryResponse>
+        log: (input?: {}) => Promise<EgressLogResponse>
+        mode: {
+          set: (input: {
+            mode: EgressMode
+            warpProtocol?: EgressWarpProtocol
+          }) => Promise<EgressSettingsResponse>
+        }
+        preview: (input: {
+          url: string
+        }) => Promise<EgressRoutePreview>
+        probe: (input: {
+          url: string
+        }) => Promise<EgressProbeResponse>
+        readiness: (input?: {}) => Promise<EgressReadinessResponse>
+        resetLimits: (input?: {
+          mode?: "rotate"
+        }) => Promise<EgressResetLimitsResponse>
+        rotate: (input?: {}) => Promise<EgressRotateResponse>
+        settings: {
+          get: (input?: {}) => Promise<EgressSettingsResponse>
+          set: (input?: {
+            autoRotate?: boolean
+            autoRotateMaxPerHour?: number
+            egress?: EgressMode
+            warpProtocol?: EgressWarpProtocol
+            resumeAfterRotation?: boolean
+            egressIdentity?: boolean
+          }) => Promise<EgressSettingsResponse>
+        }
+        setup: (input?: {}) => Promise<EgressOperationResult>
+        stop: (input?: {}) => Promise<EgressOperationResult>
+        test: (input?: {
+          url?: string
+        }) => Promise<EgressOperationResult>
       }
       file: {
         unwatch: (input: {

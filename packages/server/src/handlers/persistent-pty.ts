@@ -30,6 +30,7 @@ import { makeArtifact } from "./artifact"
 import { makeBlob } from "./blob"
 import { makeBrowserTunnel } from "./experimental/browser-tunnel"
 import { makeAutomation } from "./automation"
+import { makeEgress } from "./egress"
 import { makeJob } from "./job"
 import { makeMachine, makeMachineLink } from "./machine"
 import { makePersistentPtyHandoff } from "./persistent-pty-handoff"
@@ -71,6 +72,7 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experiment
     const machineLink = yield* makeMachineLink
     const browserTunnel = yield* makeBrowserTunnel
     const push = yield* makePush
+    const egress = yield* makeEgress
 
     return handlers
       .handleRaw("media.get", (ctx) => mediaGet(ctx.params.hash, ctx.request))
@@ -114,6 +116,23 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experiment
       .handle("artifacts.update", (ctx) => artifact.update(ctx.params.artifactID, ctx.query, ctx.payload, ctx.request))
       .handle("artifacts.delete", (ctx) => artifact.remove(ctx.params.artifactID, ctx.query, ctx.request))
       .handleRaw("artifacts.view", (ctx) => artifact.view(ctx.params.artifactID, ctx.query, ctx.request))
+      .handle("egress.get", () => egress.get())
+      .handle("egress.client", (ctx) => egress.client(ctx.request))
+      .handle("egress.readiness", () => egress.readiness())
+      .handle("egress.settings.get", () => egress.getSettings())
+      .handle("egress.settings.set", (ctx) => egress.setSettings(ctx.payload))
+      .handle("egress.setup", () => egress.setup())
+      .handle("egress.test", (ctx) => egress.test(ctx.payload))
+      .handle("egress.rotate", () => egress.rotate())
+      .handle("egress.stop", () => egress.stop())
+      .handle("egress.mode.set", (ctx) => egress.setMode(ctx.payload))
+      .handle("egress.history", () => egress.history())
+      .handle("egress.log", () => egress.log())
+      .handle("egress.burned.clear", () => egress.clearBurned())
+      .handle("egress.resetLimits", (ctx) => egress.resetLimits(ctx.query))
+      .handle("egress.clearHistory", () => egress.clearHistory())
+      .handle("egress.preview", (ctx) => egress.preview(ctx.payload))
+      .handle("egress.probe", (ctx) => egress.probe(ctx.payload))
       .handle("automation.create", (ctx) => automation.create(ctx.payload))
       .handle("automation.update", (ctx) => automation.update(ctx.params.automationID, ctx.payload))
       .handle("automation.list", (ctx) => automation.list(ctx.query))

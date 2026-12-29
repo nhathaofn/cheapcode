@@ -4,7 +4,7 @@ import { HttpProxyAgent } from "http-proxy-agent"
 import { HttpsProxyAgent } from "https-proxy-agent"
 import { Layer } from "effect"
 import { Socket } from "effect/socket"
-import { constructorOptions, proxy } from "./options.js"
+import { constructorOptions, routeProxy } from "./options.js"
 
 const proxyAgent = (url: string, selectedProxy: string | undefined) => {
   if (!selectedProxy) return undefined
@@ -16,7 +16,7 @@ export const layer = Layer.succeed(Socket.WebSocketConstructor, (url, input) => 
   const config = constructorOptions(input)
   const native = {
     headers: config.headers,
-    agent: proxyAgent(url, proxy(url)),
+    agent: proxyAgent(url, routeProxy(url)),
     // Reject redirects before headers can cross an origin boundary; the caller safely falls back to HTTP.
     followRedirects: false,
   }

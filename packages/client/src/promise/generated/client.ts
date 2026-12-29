@@ -312,6 +312,29 @@ import type {
   ExperimentalArtifactsDeleteOutput,
   ExperimentalArtifactsViewInput,
   ExperimentalArtifactsViewOutput,
+  ExperimentalEgressGetOutput,
+  ExperimentalEgressClientOutput,
+  ExperimentalEgressReadinessOutput,
+  ExperimentalEgressSettingsGetOutput,
+  ExperimentalEgressSettingsSetInput,
+  ExperimentalEgressSettingsSetOutput,
+  ExperimentalEgressSetupOutput,
+  ExperimentalEgressTestInput,
+  ExperimentalEgressTestOutput,
+  ExperimentalEgressRotateOutput,
+  ExperimentalEgressStopOutput,
+  ExperimentalEgressModeSetInput,
+  ExperimentalEgressModeSetOutput,
+  ExperimentalEgressHistoryOutput,
+  ExperimentalEgressLogOutput,
+  ExperimentalEgressBurnedClearOutput,
+  ExperimentalEgressResetLimitsInput,
+  ExperimentalEgressResetLimitsOutput,
+  ExperimentalEgressClearHistoryOutput,
+  ExperimentalEgressPreviewInput,
+  ExperimentalEgressPreviewOutput,
+  ExperimentalEgressProbeInput,
+  ExperimentalEgressProbeOutput,
   ExperimentalJobListInput,
   ExperimentalJobListOutput,
   ExperimentalJobCancelInput,
@@ -2093,6 +2116,214 @@ export function make(options: ClientOptions) {
               declaredStatuses: [400, 401, 403, 404, 503],
               empty: false,
               binary: true,
+            },
+            requestOptions,
+          ),
+      },
+      egress: {
+        get: (requestOptions?: RequestOptions) =>
+          request<ExperimentalEgressGetOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/egress`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        client: (requestOptions?: RequestOptions) =>
+          request<ExperimentalEgressClientOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/egress/client`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 403, 503],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        readiness: (requestOptions?: RequestOptions) =>
+          request<ExperimentalEgressReadinessOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/egress/readiness`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        settings: {
+          get: (requestOptions?: RequestOptions) =>
+            request<ExperimentalEgressSettingsGetOutput>(
+              {
+                method: "GET",
+                path: `/api/experimental/egress/settings`,
+                successStatus: 200,
+                declaredStatuses: [400, 401, 503],
+                empty: false,
+              },
+              requestOptions,
+            ),
+          set: (input?: ExperimentalEgressSettingsSetInput, requestOptions?: RequestOptions) =>
+            request<ExperimentalEgressSettingsSetOutput>(
+              {
+                method: "POST",
+                path: `/api/experimental/egress/settings`,
+                body: {
+                  autoRotate: input?.["autoRotate"],
+                  autoRotateMaxPerHour: input?.["autoRotateMaxPerHour"],
+                  egress: input?.["egress"],
+                  warpProtocol: input?.["warpProtocol"],
+                  resumeAfterRotation: input?.["resumeAfterRotation"],
+                  egressIdentity: input?.["egressIdentity"],
+                },
+                successStatus: 200,
+                declaredStatuses: [400, 401, 503],
+                empty: false,
+              },
+              requestOptions,
+            ),
+        },
+        setup: (requestOptions?: RequestOptions) =>
+          request<ExperimentalEgressSetupOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/egress/setup`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        test: (input?: ExperimentalEgressTestInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalEgressTestOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/egress/test`,
+              body: { url: input?.["url"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        rotate: (requestOptions?: RequestOptions) =>
+          request<ExperimentalEgressRotateOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/egress/rotate`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        stop: (requestOptions?: RequestOptions) =>
+          request<ExperimentalEgressStopOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/egress/stop`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        mode: {
+          set: (input: ExperimentalEgressModeSetInput, requestOptions?: RequestOptions) =>
+            request<ExperimentalEgressModeSetOutput>(
+              {
+                method: "POST",
+                path: `/api/experimental/egress/mode`,
+                body: { mode: input["mode"], warpProtocol: input["warpProtocol"] },
+                successStatus: 200,
+                declaredStatuses: [400, 401, 503],
+                empty: false,
+              },
+              requestOptions,
+            ),
+        },
+        history: (requestOptions?: RequestOptions) =>
+          request<ExperimentalEgressHistoryOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/egress/history`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        log: (requestOptions?: RequestOptions) =>
+          request<ExperimentalEgressLogOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/egress/log`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        burned: {
+          clear: (requestOptions?: RequestOptions) =>
+            request<ExperimentalEgressBurnedClearOutput>(
+              {
+                method: "POST",
+                path: `/api/experimental/egress/burned/clear`,
+                successStatus: 200,
+                declaredStatuses: [400, 401, 503],
+                empty: false,
+              },
+              requestOptions,
+            ),
+        },
+        resetLimits: (input?: ExperimentalEgressResetLimitsInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalEgressResetLimitsOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/egress/reset-limits`,
+              query: { mode: input?.["mode"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        clearHistory: (requestOptions?: RequestOptions) =>
+          request<ExperimentalEgressClearHistoryOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/egress/history/clear`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        preview: (input: ExperimentalEgressPreviewInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalEgressPreviewOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/egress/preview`,
+              body: { url: input["url"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        probe: (input: ExperimentalEgressProbeInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalEgressProbeOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/egress/probe`,
+              body: { url: input["url"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
             },
             requestOptions,
           ),

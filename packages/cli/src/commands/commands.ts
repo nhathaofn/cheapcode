@@ -46,6 +46,12 @@ const serverURLFlag = (description: string) =>
     Flag.optional,
   )
 
+const outputFormat = () =>
+  Flag.Literals("format", ["default", "json"]).pipe(
+    Flag.withDescription("Output format"),
+    Flag.withDefault("default"),
+  )
+
 const PermissionParams = {
   auto: Flag.Boolean("auto").pipe(
     Flag.withDescription("Auto-approve permissions that are not explicitly denied"),
@@ -557,6 +563,59 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
               Argument.withDescription("Environment variable name"),
               Argument.optional,
             ),
+          },
+        }),
+      ],
+    }),
+    Spec.make("egress", {
+      description: "Manage egress routing and exit IP rotation",
+      globalFlags: [Server],
+      commands: [
+        Spec.make("status", {
+          description: "Show egress status, saved settings, and dependencies",
+          params: {
+            format: outputFormat(),
+          },
+        }),
+        Spec.make("mode", {
+          description: "Select the egress mode: direct, warp, or tor",
+          params: {
+            mode: Argument.Literals("mode", ["direct", "warp", "tor"]).pipe(
+              Argument.withDescription("Egress mode"),
+            ),
+            protocol: Flag.Literals("protocol", ["wireguard", "masque"]).pipe(
+              Flag.withDescription("WARP transport protocol (warp mode only)"),
+              Flag.optional,
+            ),
+            format: outputFormat(),
+          },
+        }),
+        Spec.make("setup", {
+          description: "Install missing egress dependencies and verify the tunnel",
+          params: {
+            format: outputFormat(),
+          },
+        }),
+        Spec.make("test", {
+          description: "Test the active egress route with an exit IP probe",
+          params: {
+            url: Argument.String("url").pipe(
+              Argument.withDescription("Optional probe URL"),
+              Argument.optional,
+            ),
+            format: outputFormat(),
+          },
+        }),
+        Spec.make("rotate", {
+          description: "Rotate the tunnel exit IP",
+          params: {
+            format: outputFormat(),
+          },
+        }),
+        Spec.make("stop", {
+          description: "Stop the active tunnel",
+          params: {
+            format: outputFormat(),
           },
         }),
       ],

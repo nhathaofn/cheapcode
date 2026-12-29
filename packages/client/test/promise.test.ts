@@ -66,6 +66,7 @@ test("exposes every standard HTTP API group", () => {
     "browser",
     "automation",
     "artifacts",
+    "egress",
     "job",
     "machine",
     "push",
@@ -74,6 +75,24 @@ test("exposes every standard HTTP API group", () => {
     "usage",
     "flag",
     "config",
+  ])
+  expect(Object.keys(client.experimental.egress)).toEqual([
+    "get",
+    "client",
+    "readiness",
+    "settings",
+    "setup",
+    "test",
+    "rotate",
+    "stop",
+    "mode",
+    "history",
+    "log",
+    "burned",
+    "resetLimits",
+    "clearHistory",
+    "preview",
+    "probe",
   ])
   expect(Object.keys(client.experimental.job)).toEqual(["list", "cancel"])
   expect(Object.keys(client.experimental.machine)).toEqual(["list", "add", "remove", "update", "file"])
