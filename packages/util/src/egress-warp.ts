@@ -82,6 +82,8 @@ export type WarpRotationOutcome =
       tunnel?: WarpTunnel
       /** True when the live tunnel was never stopped and is still on. */
       keptPrevious?: boolean
+      /** Set when the restored/kept tunnel's exit identity is still rejected. */
+      keptRejection?: "same-ip" | "burned"
     }
 
 export type WarpSetupOptions = {
@@ -1104,14 +1106,22 @@ export function restoredWarpRotation(
     return rotationResult(ipBefore, tunnel, steps)
   }
   const finalFailure = failure ?? { step: "setup", error: "WARP rotation failed" }
+  const identity = canonicalEgressIdentity(tunnel.exitIp) || tunnel.exitIp
+  const ipv6 = isIpv6EgressIdentity(identity)
+  const scope = ipv6 ? "IPv6 /64 prefix" : "address"
+  const kept =
+    rejection.step === "burned"
+      ? `a burned egress ${scope} (${identity})${ipv6 ? " until the daily reset (~01:05 UTC)" : ""}`
+      : `the same egress ${scope} (${identity})`
   return {
     status: "failed",
-    step: finalFailure.step,
-    error: `Could not get a new WARP address (${finalFailure.error}). The previous WARP connection is still on.`,
+    step: rejection.step,
+    error: `Could not get a new WARP address (${finalFailure.error}). The previous WARP connection is still on, but it uses ${kept}.`,
     ip_before: ipBefore,
     steps,
     tunnel,
     keptPrevious: true,
+    keptRejection: rejection.step,
     ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
   }
 }

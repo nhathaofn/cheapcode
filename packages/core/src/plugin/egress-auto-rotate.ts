@@ -9,6 +9,7 @@ import { decideRoute } from "@opencode/util/egress-router"
 import { isBurnedIp } from "@opencode/util/egress-history"
 import { canonicalEgressIdentity } from "@opencode/util/egress-identity"
 import {
+  boundRequestEgress,
   getEgressSnapshot,
   egressDataDir,
   type EgressMode,
@@ -17,7 +18,7 @@ import {
 import { Cause, Effect, Exit } from "effect"
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
-import { burnCurrentEgressIp, burnEgressIp, rotateEgress, type RotationOutcome } from "../egress-service.js"
+import { burnEgressIp, rotateEgress, type RotationOutcome } from "../egress-service.js"
 
 // OpenCode auto-rotate on opencode.ai free-pool refusal.
 //
@@ -1455,6 +1456,19 @@ async function readBody(response: Response): Promise<string> {
 
 const QUOTA_BODY = /FreeUsageLimitError/
 
+function liveMovedToFreshIdentity(
+  dispatchIdentity: string | undefined,
+  live: EgressSnapshot,
+  mode: RotationMode,
+): boolean {
+  if (!dispatchIdentity) return false
+  if (live.mode !== mode || (live.phase !== "ready" && live.phase !== "active")) return false
+  if (live.error) return false
+  const liveIdentity = canonicalEgressIdentity(live.exitIp)
+  if (!liveIdentity || liveIdentity === dispatchIdentity) return false
+  return !isBurnedIp(liveIdentity)
+}
+
 export type AutoRotateTestOverrides = {
   readonly timing?: Partial<AutoRotateTiming>
   readonly rotate?: () => Promise<RotationOutcome>
@@ -1524,15 +1538,18 @@ export const Plugin = define({
 
         const settings = EgressSettings.resolved()
         if (!settings.autoRotate) return
-        const snapshot = getEgressSnapshot()
-        const mode = rotationMode(settings, snapshot, { allowRotating: state.roundActive })
+        // The response may arrive after another request already rotated to a
+        // fresh tunnel. Attribute the refusal to the exit identity this request
+        // actually left on so the newly rotated tunnel is not burned.
+        const dispatch = boundRequestEgress(event.request) ?? getEgressSnapshot()
+        const mode = rotationMode(settings, dispatch, { allowRotating: state.roundActive })
         if (!mode) {
           // Direct mode, a settings/snapshot mismatch, or a failed/off tunnel:
           // never burn the current IP or start/rotate a tunnel from here.
           abandonWaiter(sessionID)
           return
         }
-        const decision = decideRoute(snapshot.mode, event.request.url, snapshot)
+        const decision = decideRoute(dispatch.mode, event.request.url, dispatch)
         if (decision.route !== mode || decision.reason === "not-ready") {
           // The request actually left Direct (NO_PROXY, loopback/private, or
           // a non-Tor host), so rotating the tunnel would burn the wrong mode.
@@ -1540,7 +1557,37 @@ export const Plugin = define({
           return
         }
 
-        burnCurrentEgressIp("quota limit")
+        const dispatchIdentity = canonicalEgressIdentity(dispatch.exitIp)
+        if (dispatchIdentity) burnEgressIp(dispatch.exitIp, "quota limit", mode)
+
+        const live = getEgressSnapshot()
+        if (!state.roundActive && liveMovedToFreshIdentity(dispatchIdentity, live, mode)) {
+          // A different request already finished rotating to a fresh, non-burned
+          // identity. Let the refused session retry on that tunnel instead of
+          // burning or rotating it again.
+          const outcome: AutoRotateOutcome = {
+            status: "rotated",
+            mode,
+            ip_before: dispatch.exitIp ?? null,
+            ip_after: live.exitIp ?? null,
+            steps: [],
+            probe: "unknown",
+          }
+          const now = Date.now()
+          pruneReady(now)
+          const waiter = state.pending.get(sessionID)
+          if (waiter && waiter.mode === mode) {
+            state.pending.delete(sessionID)
+            if (!waiter.settled) {
+              waiter.settled = true
+              waiter.resolve(outcome)
+            }
+          } else if (waiter) {
+            abandonWaiter(sessionID)
+          }
+          state.ready.set(sessionID, { outcome, mode, at: now })
+          return
+        }
         requestRotation(
           ctx,
           sessionID,

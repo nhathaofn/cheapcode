@@ -247,7 +247,8 @@ export function DialogEgress(props: { onClose?: () => void } = {}) {
     )
 
   const phaseColor = (state: EgressPublicEgressState) => {
-    if (state.phase === "ready" || state.phase === "active") return theme.text.feedback.success.base
+    if (state.phase === "ready" || state.phase === "active")
+      return state.error ? theme.text.feedback.error.base : theme.text.feedback.success.base
     if (state.phase === "failed") return theme.text.feedback.error.base
     if (state.phase === "starting" || state.phase === "rotating" || state.phase === "stopping")
       return theme.text.feedback.warning.base

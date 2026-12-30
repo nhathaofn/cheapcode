@@ -1438,7 +1438,8 @@ export async function rotateEgress(
       }
       const now = Date.now()
       if (outcome.status === "failed") {
-        const failureError = withMasqueHint(warpProtocol, outcome.step, outcome.error)
+        const failureStep = outcome.keptRejection ?? outcome.step
+        const failureError = withMasqueHint(warpProtocol, failureStep, outcome.error)
         const kept = outcome.tunnel ?? (outcome.keptPrevious ? activeWarp : undefined)
         if (kept) {
           // The previous WARP connection survived a failed rotation; keep WARP
@@ -1450,7 +1451,10 @@ export async function rotateEgress(
             phase: "ready",
             warp: warpSnapshotEndpoint(kept),
             exitIp: kept.exitIp || current.exitIp,
-            step: undefined,
+            verifiedAt: current.verifiedAt,
+            activeAt: current.activeAt,
+            rotatedAt: current.rotatedAt,
+            step: outcome.keptRejection,
             error: failureError,
             retryable: undefined,
             installing: undefined,

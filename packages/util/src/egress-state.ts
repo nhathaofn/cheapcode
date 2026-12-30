@@ -186,11 +186,25 @@ export class EgressNotReadyError extends Error {
 
 let snapshot: EgressSnapshot = { mode: "direct", phase: "off" }
 const listeners = new Set<(value: EgressSnapshot) => void>()
+const requestSnapshots = new WeakMap<object, EgressSnapshot>()
 let rawFetchImpl: typeof fetch | undefined
 let nativeFetchImpl: typeof fetch | undefined
 
 export function getEgressSnapshot(): EgressSnapshot {
   return snapshot
+}
+
+/**
+ * Remember the egress snapshot a request was dispatched under. A response can
+ * arrive after rotation replaced the live endpoint, and the response handler
+ * must attribute a quota refusal to the exit identity that actually carried it.
+ */
+export function bindRequestEgress(request: object, value: EgressSnapshot = snapshot): void {
+  requestSnapshots.set(request, value)
+}
+
+export function boundRequestEgress(request: object): EgressSnapshot | undefined {
+  return requestSnapshots.get(request)
 }
 
 function stateLine(value: EgressSnapshot): string {

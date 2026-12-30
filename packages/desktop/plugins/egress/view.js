@@ -154,8 +154,11 @@ function renderError(ctrl, state) {
     ]);
 }
 
-function phasePill(I18n, phase) {
+function phasePill(I18n, phase, hasError) {
     const text = label(I18n, "phase." + phase, phase);
+    if ((phase === "ready" || phase === "active") && hasError) {
+        return ui.pill({ key: "egress-phase-pill", text, icon: "circle-x", tone: "danger" });
+    }
     if (phase === "ready" || phase === "active") {
         return ui.pill({ key: "egress-phase-pill", text, icon: "circle-check", tone: "success" });
     }
@@ -193,7 +196,7 @@ function renderStatusCard(ctx) {
     const active = phase === "starting" || phase === "rotating" || phase === "stopping" || installing;
     const statusChildren = [];
     if (active) statusChildren.push(ui.loader({ key: "egress-phase-loader", size: 14 }));
-    statusChildren.push(phasePill(I18n, phase));
+    statusChildren.push(phasePill(I18n, phase, errorText !== null));
     const statusControl = ui.row({ key: "egress-status-control", gap: 8, align: "center" }, statusChildren);
     rows.push(rowWithControl("egress-status", I18n.T("status.status.title"), statusDesc, statusControl));
 

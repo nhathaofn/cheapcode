@@ -31,6 +31,7 @@ import type { Content } from "@opencode/schema/tool"
 import { Cause, Context, Effect, Layer, Option, Result, Stream } from "effect"
 import { HttpClientRequest, HttpClientResponse } from "effect/http"
 import { makeLocationNode } from "@opencode/util/effect/app-node"
+import { bindRequestEgress } from "@opencode/util/egress-state"
 import { FSUtil } from "@opencode/util/fs-util"
 import { Global } from "@opencode/util/global"
 import { App } from "../app.js"
@@ -712,7 +713,10 @@ export const layer = Layer.effect(
                 hooks
                   .trigger("session", "http.response", { ...scope, request: before.request, response })
                   .pipe(Effect.map((after) => HttpClientResponse.fromWeb(sent, after.response)))
-              if (before.response) return yield* reply(HttpClientRequest.fromWeb(before.request), before.response)
+              if (before.response) {
+                bindRequestEgress(before.request)
+                return yield* reply(HttpClientRequest.fromWeb(before.request), before.response)
+              }
               // A hook that kept the request object cannot have replaced its body, so the original body is sent as is.
               // Reading it back would hold a second full copy of the request, screenshots included, for the whole call.
               const sent =
@@ -725,6 +729,7 @@ export const layer = Layer.effect(
                         before.request.headers.get("content-type") ?? undefined,
                       )
                     : HttpClientRequest.fromWeb(before.request)
+              bindRequestEgress(before.request)
               const res = yield* handler(sent)
               const response = new Response(
                 [204, 205, 304].includes(res.status) ? null : yield* Stream.toReadableStreamEffect(res.stream),

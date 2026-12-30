@@ -6,6 +6,7 @@
 
 import { spawn, type ChildProcess } from "node:child_process"
 import { closeSync, existsSync, openSync, readFileSync, rmSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs"
+import { dirname, join } from "node:path"
 import { withoutProxyEnv } from "./egress-env.js"
 import { commandLineForPid, isPidAlive, killPid, sleep } from "./egress-state.js"
 
@@ -165,13 +166,34 @@ export function tailLogLines(file: string, count = 5): string[] {
   }
 }
 
+/**
+ * Bun only reads bunfig.toml (and its preloads) from the current directory.
+ * The service chdirs to global.home, so in dev runs the supervisor must be
+ * spawned from the package directory above Bun.main to pick up the CLI's
+ * Solid preload instead of failing on react/jsx-dev-runtime.
+ */
+function devSupervisorCwd(): string | undefined {
+  const isDevBun = /(^|[\\/])bun(\.exe)?$/i.test(process.execPath)
+  if (!isDevBun) return undefined
+  const main = typeof Bun !== "undefined" && Bun.main ? Bun.main : process.argv[1]
+  let dir = dirname(main)
+  while (true) {
+    if (existsSync(join(dir, "bunfig.toml"))) return dir
+    const parent = dirname(dir)
+    if (parent === dir) return undefined
+    dir = parent
+  }
+}
+
 /** Spawn a supervised child from the server side and return the supervisor handle. */
 export function spawnSupervisor(spec: SupervisorSpec): ChildProcess {
   const args = supervisorArgv(spec)
   capLogFile(spec.logPath)
+  const cwd = devSupervisorCwd()
   const child = spawn(process.execPath, args, {
     stdio: "ignore",
     windowsHide: true,
+    ...(cwd ? { cwd } : {}),
     env: withoutProxyEnv({ ...process.env, ...(spec.env ?? {}) }),
   })
   child.unref()
