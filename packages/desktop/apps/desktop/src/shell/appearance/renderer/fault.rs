@@ -87,7 +87,7 @@ fn parse_fault_log(text: &str) -> FaultLog {
     let mut saw_fatal = false;
     let mut saw_named = false;
     for line in text.lines() {
-        if let Some(rest) = line.strip_prefix("opencode-rune:   #") {
+        if let Some(rest) = line.strip_prefix("cheapcode:   #") {
             if !in_fatal {
                 continue;
             }
@@ -101,7 +101,7 @@ fn parse_fault_log(text: &str) -> FaultLog {
             continue;
         }
         in_fatal = false;
-        let Some(after_prefix) = line.strip_prefix("opencode-rune ") else { continue };
+        let Some(after_prefix) = line.strip_prefix("cheapcode ") else { continue };
         let Some((_, rest)) = after_prefix.split_once(": ") else { continue };
         let body = match rest.strip_prefix("at=") {
             Some(after_at) => after_at.split_once(' ').map_or("", |(_, tail)| tail),

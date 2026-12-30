@@ -1,18 +1,18 @@
 [package]
-name = "opencode-desktop"
+name = "cheapcode-desktop"
 version = "0.0.1"
-description = "OpenCode (Rune), the native Rune desktop client for OpenCode"
+description = "CheapCode, the native Rune desktop client for OpenCode"
 edition.workspace = true
 license.workspace = true
 
 [lib]
-name = "opencode_desktop"
+name = "cheapcode_desktop"
 path = "src/lib.rs"
 test = false
 doctest = false
 
 [[bin]]
-name = "opencode-desktop"
+name = "cheapcode-desktop"
 path = "src/main.rs"
 test = false
 

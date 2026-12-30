@@ -40,7 +40,7 @@ is persisted.
 
 Every command requires `--name NAME`, which selects the runtime directory
 `DIR/NAME`. `--runtime-dir DIR` is optional and defaults to OpenCode's state
-directory, `${XDG_STATE_HOME:-~/.local/state}/opencode/pty`. Names are a single
+directory, `${XDG_STATE_HOME:-~/.local/state}/cheapcode/pty`. Names are a single
 path component of letters, digits, `.`, `_`, or `-`. The registration
 (`service.json`) and lock (`service.lock`) live in that directory. They only
 default to a temporary directory when no home directory exists, because macOS deletes unaccessed regular files

@@ -22,7 +22,7 @@ export function content(prompt: LanguageModelV3Prompt, start = 0): ConvertToClau
       : "Treat it as prior conversation, and continue from where it leaves off."
     blocks.push({
       type: "text",
-      text: `<conversation-checkpoint>\nThe following is conversation history from OpenCode that you have not seen. ${intro}`,
+      text: `<conversation-checkpoint>\nThe following is conversation history from CheapCode that you have not seen. ${intro}`,
     })
     blocks.push(...ConvertToClaudeMessage.content(missed.slice(0, end)))
     blocks.push({ type: "text", text: "</conversation-checkpoint>" })

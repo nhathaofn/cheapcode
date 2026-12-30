@@ -343,8 +343,9 @@ pub trait ConnectHost: opencode_kernel::AppEnv + opencode_kernel::AppFeedback + 
     fn window_id(&self) -> &str {
         ""
     }
-    /// Whether this build handles the production `opencode://` URL scheme so Console OAuth may
-    /// append `client_id=opencode-desktop&return_window=<id>`. False on dev/beta/local/wasm32.
+    /// Whether this build handles the OpenCode Console `opencode://` return scheme. CheapCode registers
+    /// its own scheme (`cheapcode://`), so Console OAuth never redirects back to `opencode://`; sign-in
+    /// completes through device polling instead.
     fn console_desktop_return(&self) -> bool {
         false
     }

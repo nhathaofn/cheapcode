@@ -265,7 +265,7 @@ const runRemoteGit = (
     Effect.catchCause(() => Effect.succeed(Option.none())),
   )
 
-// Matches Project.resolve precedence: origin remote -> `<commonDir>/opencode` -> root commit.
+// Matches Project.resolve precedence: origin remote -> `<commonDir>/cheapcode` -> root commit.
 const remoteGitProject = Effect.fnUntraced(function* (environment: Environment.Interface, directory: string) {
   const remote = yield* runRemoteGit(environment, directory, ["remote", "get-url", "origin"])
   if (Option.isNone(remote)) return miss(false)
@@ -281,8 +281,8 @@ const remoteGitProject = Effect.fnUntraced(function* (environment: Environment.I
   if (common.value.exitCode === 0) {
     const rawCommon = common.value.stdout.trim()
     if (rawCommon) {
-      const opencodeFile = environment.path.join(environment.path.resolve(directory, rawCommon), "opencode")
-      const cached = yield* environment.files.read(opencodeFile, { offset: 0, length: CACHED_ID_MAX_BYTES }).pipe(
+      const cheapcodeFile = environment.path.join(environment.path.resolve(directory, rawCommon), "cheapcode")
+      const cached = yield* environment.files.read(cheapcodeFile, { offset: 0, length: CACHED_ID_MAX_BYTES }).pipe(
         Effect.map((result) => Project.cachedID(new TextDecoder().decode(result.bytes))),
         Effect.timeoutOption(RESOLVE_TIMEOUT),
         Effect.map(Option.getOrUndefined),
@@ -376,10 +376,10 @@ export const make = Effect.gen(function* () {
     if (isLocal) return localInternalRoots
     if (!home) return []
     return [
-      rules.join(home, ".local/share/opencode"),
-      rules.join(home, ".config/opencode"),
-      rules.join(home, ".cache/opencode"),
-      rules.join(home, ".local/state/opencode"),
+      rules.join(home, ".local/share/cheapcode"),
+      rules.join(home, ".config/cheapcode"),
+      rules.join(home, ".cache/cheapcode"),
+      rules.join(home, ".local/state/cheapcode"),
     ].map(normalizeForCompare)
   }
 

@@ -189,6 +189,151 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
+name = "cheapcode-desktop"
+version = "0.0.1"
+dependencies = [
+ "base64",
+ "browser-extensions",
+ "browser-pane",
+ "browser-policy",
+ "getrandom 0.4.3",
+ "harness-log",
+ "hex-client",
+ "jpeg-encoder",
+ "js-sys",
+ "libc",
+ "mimalloc",
+ "net-trust",
+ "opencode-code-view",
+ "opencode-feature-annotations",
+ "opencode-feature-automations",
+ "opencode-feature-browser",
+ "opencode-feature-cold-pack",
+ "opencode-feature-composer-input",
+ "opencode-feature-connect",
+ "opencode-feature-diag",
+ "opencode-feature-dictation",
+ "opencode-feature-egg",
+ "opencode-feature-export-logs",
+ "opencode-feature-files",
+ "opencode-feature-find",
+ "opencode-feature-history",
+ "opencode-feature-inbox",
+ "opencode-feature-mcp",
+ "opencode-feature-mcp-apps",
+ "opencode-feature-mentions",
+ "opencode-feature-narrow",
+ "opencode-feature-notifications",
+ "opencode-feature-office",
+ "opencode-feature-open-in",
+ "opencode-feature-panels",
+ "opencode-feature-plugin-boot",
+ "opencode-feature-plugin-dormancy",
+ "opencode-feature-projects",
+ "opencode-feature-restore",
+ "opencode-feature-review",
+ "opencode-feature-session-menu",
+ "opencode-feature-settings",
+ "opencode-feature-subagents",
+ "opencode-feature-switcher",
+ "opencode-feature-tab-preview",
+ "opencode-feature-terminal-surface",
+ "opencode-feature-tick-cadence",
+ "opencode-feature-timeline-extras",
+ "opencode-feature-tips",
+ "opencode-feature-updater",
+ "opencode-feature-windows",
+ "opencode-feature-workspace-tools",
+ "opencode-i18n",
+ "opencode-kernel",
+ "opencode-kit",
+ "opencode-pickers",
+ "opencode-platform",
+ "opencode-plugin-runtime",
+ "opencode-plugin-spec",
+ "opencode-runtime",
+ "opencode-search",
+ "opencode-servers",
+ "opencode-storage",
+ "opencode-ui",
+ "procwatch",
+ "project-icon",
+ "rqrr",
+ "rune",
+ "rune-codecs",
+ "rune-deflate",
+ "rune-drive",
+ "rune-jpeg",
+ "rune-kit-core",
+ "rune-knobs",
+ "rune-mac",
+ "rune-notify",
+ "rune-parts",
+ "rune-perf-monitor",
+ "rune-psychoscript",
+ "rune-register",
+ "rune-sha",
+ "rune-theme-opencode",
+ "rune-toml",
+ "rustc-hash",
+ "serde",
+ "serde_json",
+ "session-view",
+ "terminal",
+ "ureq",
+ "ureq-web",
+ "url",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "win-install",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "cheapcode-desktop-library"
+version = "0.0.1"
+dependencies = [
+ "cheapcode-desktop",
+ "procwatch",
+ "win-install",
+]
+
+[[package]]
+name = "cheapcode-desktop-thin"
+version = "0.0.1"
+dependencies = [
+ "win-install",
+]
+
+[[package]]
+name = "cheapcode-setup"
+version = "0.0.1"
+dependencies = [
+ "tar-zst",
+ "win-install",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "cheapcode-web"
+version = "0.0.1"
+dependencies = [
+ "cheapcode-desktop",
+ "js-sys",
+ "opencode-i18n",
+ "opencode-kit",
+ "opencode-storage",
+ "opencode-ui",
+ "rune",
+ "rune-kit-core",
+ "rune-text-raster",
+ "rune-theme-opencode",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "cmake"
 version = "0.1.58"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1028,124 +1173,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "opencode-desktop"
-version = "0.0.1"
-dependencies = [
- "base64",
- "browser-extensions",
- "browser-pane",
- "browser-policy",
- "getrandom 0.4.3",
- "harness-log",
- "hex-client",
- "jpeg-encoder",
- "js-sys",
- "libc",
- "mimalloc",
- "net-trust",
- "opencode-code-view",
- "opencode-feature-annotations",
- "opencode-feature-automations",
- "opencode-feature-browser",
- "opencode-feature-cold-pack",
- "opencode-feature-composer-input",
- "opencode-feature-connect",
- "opencode-feature-diag",
- "opencode-feature-dictation",
- "opencode-feature-egg",
- "opencode-feature-export-logs",
- "opencode-feature-files",
- "opencode-feature-find",
- "opencode-feature-history",
- "opencode-feature-inbox",
- "opencode-feature-mcp",
- "opencode-feature-mcp-apps",
- "opencode-feature-mentions",
- "opencode-feature-narrow",
- "opencode-feature-notifications",
- "opencode-feature-office",
- "opencode-feature-open-in",
- "opencode-feature-panels",
- "opencode-feature-plugin-boot",
- "opencode-feature-plugin-dormancy",
- "opencode-feature-projects",
- "opencode-feature-restore",
- "opencode-feature-review",
- "opencode-feature-session-menu",
- "opencode-feature-settings",
- "opencode-feature-subagents",
- "opencode-feature-switcher",
- "opencode-feature-tab-preview",
- "opencode-feature-terminal-surface",
- "opencode-feature-tick-cadence",
- "opencode-feature-timeline-extras",
- "opencode-feature-tips",
- "opencode-feature-updater",
- "opencode-feature-windows",
- "opencode-feature-workspace-tools",
- "opencode-i18n",
- "opencode-kernel",
- "opencode-kit",
- "opencode-pickers",
- "opencode-platform",
- "opencode-plugin-runtime",
- "opencode-plugin-spec",
- "opencode-runtime",
- "opencode-search",
- "opencode-servers",
- "opencode-storage",
- "opencode-ui",
- "procwatch",
- "project-icon",
- "rqrr",
- "rune",
- "rune-codecs",
- "rune-deflate",
- "rune-drive",
- "rune-jpeg",
- "rune-kit-core",
- "rune-knobs",
- "rune-mac",
- "rune-notify",
- "rune-parts",
- "rune-perf-monitor",
- "rune-psychoscript",
- "rune-register",
- "rune-sha",
- "rune-theme-opencode",
- "rune-toml",
- "rustc-hash",
- "serde",
- "serde_json",
- "session-view",
- "terminal",
- "ureq",
- "ureq-web",
- "url",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "win-install",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "opencode-desktop-library"
-version = "0.0.1"
-dependencies = [
- "opencode-desktop",
- "procwatch",
- "win-install",
-]
-
-[[package]]
-name = "opencode-desktop-thin"
-version = "0.0.1"
-dependencies = [
- "win-install",
-]
-
-[[package]]
 name = "opencode-feature-annotations"
 version = "0.0.1"
 dependencies = [
@@ -1891,15 +1918,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "opencode-rune-setup"
-version = "0.0.1"
-dependencies = [
- "tar-zst",
- "win-install",
- "windows-sys 0.61.2",
-]
-
-[[package]]
 name = "opencode-runtime"
 version = "0.0.1"
 dependencies = [
@@ -1969,24 +1987,6 @@ dependencies = [
  "rune-theme-opencode",
  "serde",
  "serde_json",
-]
-
-[[package]]
-name = "opencode-web"
-version = "0.0.1"
-dependencies = [
- "js-sys",
- "opencode-desktop",
- "opencode-i18n",
- "opencode-kit",
- "opencode-storage",
- "opencode-ui",
- "rune",
- "rune-kit-core",
- "rune-text-raster",
- "rune-theme-opencode",
- "wasm-bindgen",
- "web-sys",
 ]
 
 [[package]]

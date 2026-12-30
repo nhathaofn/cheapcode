@@ -133,7 +133,7 @@ function findMatch(method: string, target: string, template: boolean) {
 }
 
 export function disallowed(method: string, route: string) {
-  return `opencode:// does not expose ${method} ${route}. It only exposes a curated subset of the OpenCode API (see skill://opencode/api.md); use a built-in tool instead.`
+  return `opencode:// does not expose ${method} ${route}. It only exposes a curated subset of the CheapCode API (see skill://opencode/api.md); use a built-in tool instead.`
 }
 
 // RFC 3986 unreserved characters (`A-Z`, `a-z`, `0-9`, `-`, `.`, `_`, `~`). `encodeURIComponent` never encodes them,

@@ -1,13 +1,13 @@
-# OpenCode
+# CheapCode
 
-This is an index of core OpenCode concepts. Before answering a question or
+This is an index of core CheapCode concepts. Before answering a question or
 editing config, fetch the linked page at <https://opencode.ai/docs/> and use it
 as the source of truth. Follow links from that page for detail, or fetch
 <https://opencode.ai/docs/llms.txt> to find the right page.
 
 ## Version policy
 
-Answer for OpenCode V2. Use <https://opencode.ai/docs/> for V2, and do not use
+Answer for CheapCode, which follows OpenCode V2. Use <https://opencode.ai/docs/> for V2, and do not use
 web search when the V2 docs cover the question. Consult
 <https://opencode.ai/v1/docs/> (V1) only when the user asks about V1 or as
 migration input, and still produce V2 output unless they ask for V1.
@@ -19,7 +19,7 @@ say so instead of falling back to V1.
 
 Terminal and TUI preferences (`run`, `mini`, themes, input, sessions, tabs,
 diffs, alerts, keybindings, terminal plugins, debugging) live in global
-`~/.config/opencode/cli.json` (or `$XDG_CONFIG_HOME/opencode/cli.json`).
+`~/.config/cheapcode/cli.json` (or `$XDG_CONFIG_HOME/cheapcode/cli.json`).
 There is no project-local CLI config. `OPENCODE_CLI_CONFIG_CONTENT` merges
 inline JSON over it. Most settings are also under `Ctrl+P` → **Open settings**.
 
@@ -31,7 +31,7 @@ inline JSON over it. Most settings are also under `Ctrl+P` → **Open settings**
   with `preventDefault`; disable with `"none"` or `false`). Never guess
   command IDs, defaults, or key syntax.
 
-## [OpenCode configuration](https://opencode.ai/docs/config)
+## [CheapCode configuration](https://opencode.ai/docs/config)
 
 Server and project configuration uses JSON or JSONC with the published schema:
 
@@ -41,7 +41,7 @@ Server and project configuration uses JSON or JSONC with the published schema:
 }
 ```
 
-Global config lives at `~/.config/opencode/opencode.json(c)`. Project config
+Global config lives at `~/.config/cheapcode/opencode.json(c)`. Project config
 lives in any directory as `opencode.json(c)` or `.opencode/opencode.json(c)`.
 Discovery walks from the filesystem root down to the current Location directory,
 merging direct `opencode.json(c)` files first, then `.opencode/opencode.json(c)`
@@ -52,10 +52,10 @@ Common fields: `model`, `default_agent`, `permissions`, `agents`,
 `commands`, `plugins`, `providers`, `mcp`, `skills`, `instructions`,
 `references`, `formatter`, `lsp`.
 
-Config changes apply live without a restart; OpenCode watches config files and
+Config changes apply live without a restart; CheapCode watches config files and
 reloads agents, commands, skills, MCP servers, and plugins on save (and the TUI
 watches `cli.json`). Use `/reload` to force a full reload. Don't tell the
-user to restart OpenCode after editing config.
+user to restart CheapCode after editing config.
 
 Preserve unrelated settings when editing, never guess field shapes, and keep
 `$schema` in examples without fetching it as a V2 reference.
@@ -115,7 +115,7 @@ Node.
 
 ## [SDK](https://opencode.ai/docs/build/sdk)
 
-Embeds OpenCode in-process without an HTTP listener. See the
+Embeds CheapCode in-process without an HTTP listener. See the
 [Effect SDK](https://opencode.ai/docs/build/sdk/effect) and
 [Cloudflare Durable Objects SDK](https://opencode.ai/docs/build/sdk/cloudflare)
 guides.
@@ -127,7 +127,7 @@ project:
 
 - Check `opencode service status`.
 - Run `opencode --standalone` (private server) to isolate shared-service issues.
-- Inspect `~/.local/share/opencode/log/opencode.log` (`role=cli` for client
+- Inspect `~/.local/share/cheapcode/log/cheapcode.log` (`role=cli` for client
   startup, `role=server` for sessions, providers, plugins, permissions, tools).
 - Reproduce once with `OPENCODE_LOG_LEVEL=DEBUG` when normal logs aren't enough.
 - Do not delete or edit the database, service registration, or service config

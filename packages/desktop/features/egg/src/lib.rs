@@ -1,7 +1,7 @@
 //! The new-session page's Easter egg, as Desktop's (`new-session/wordmark*`, `pin-board*`,
 //! `brick-breaker*`, `pin-sound.ts`): something lives in the top counter of the wordmark's final
 //! "e". Its eyes peek out when the pointer comes near; pulling it out pops every letter into a 3D
-//! board of 800 pins that lean toward the pointer and fly when knocked; dropping the lodger on the
+//! board of 644 pins that lean toward the pointer and fly when knocked; dropping the lodger on the
 //! composer plays Brick Breaker with the pins as bricks; carrying it back into the "e" packs the
 //! board away.
 //!
@@ -104,12 +104,12 @@ pub struct Geo {
 }
 
 impl Geo {
-    /// The lodger's stage: the 78x14 whole-point pitch footprint, its origin rounded in the panel
+    /// The lodger's stage: the 80x14 whole-point pitch footprint, its origin rounded in the panel
     /// (`fitStage`).
     pub fn stage(&self) -> Stage {
         let [x, y, w, h] = self.logo;
-        let pitch = (w / 78.0).round().max(3.0);
-        Stage { x: (x + (w - pitch * 78.0) / 2.0).round(), y: (y + (h - pitch * 14.0) / 2.0).round(), k: pitch / 3.0 }
+        let pitch = (w / 80.0).round().max(3.0);
+        Stage { x: (x + (w - pitch * 80.0) / 2.0).round(), y: (y + (h - pitch * 14.0) / 2.0).round(), k: pitch / 3.0 }
     }
 
     fn composer_span(&self) -> Option<[f64; 3]> {

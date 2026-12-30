@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # render-winget.sh <sign-windows dir> <sign-desktop-windows-installer dir> <out dir>: writes the WinGet manifests for
-# Anomaly.OpenCode and Anomaly.OpenCode.Desktop. Submission to microsoft/winget-pkgs is paused until the packages
+# CheapCode.CheapCode and CheapCode.CheapCode.Desktop. Submission to microsoft/winget-pkgs is paused until the packages
 # are accepted, so the workflow only uploads them.
 . "$(dirname "$0")/lib.sh"
 
@@ -21,7 +21,7 @@ manifests() {
   { header "$id" installer; printf '%s\n' "$@" "ReleaseDate: $date"; footer installer; } > "$out/$id/$id.installer.yaml"
   {
     header "$id" defaultLocale
-    printf '%s\n' "PackageLocale: en-US" "Publisher: OpenCode" "PublisherUrl: https://anoma.ly/" \
+    printf '%s\n' "PackageLocale: en-US" "Publisher: CheapCode" "PublisherUrl: https://anoma.ly/" \
       "PublisherSupportUrl: https://github.com/anomalyco/opencode/issues" "PrivacyUrl: https://opencode.ai/legal/privacy-policy" \
       "PackageName: $name" "PackageUrl: https://opencode.ai/" "License: MIT" "LicenseUrl: https://github.com/anomalyco/opencode/blob/HEAD/LICENSE" \
       "ShortDescription: $description" "Moniker: $moniker" "Tags:" "- ai" "- coding-agent" "- developer-tools" \
@@ -30,17 +30,17 @@ manifests() {
   } > "$out/$id/$id.locale.en-US.yaml"
 }
 
-manifests Anomaly.OpenCode "OpenCode CLI" "The open source AI coding agent for the terminal." opencode \
+manifests CheapCode.CheapCode "CheapCode CLI" "The CheapCode AI coding agent for the terminal." cheapcode \
   "InstallerType: zip" "NestedInstallerType: portable" "NestedInstallerFiles:" \
   "- RelativeFilePath: opencode.exe" "  PortableCommandAlias: opencode" "Commands:" "- opencode" "Installers:" \
   "- Architecture: x64" "  InstallerUrl: $base/opencode-windows-x64-baseline.zip" "  InstallerSha256: $(sum "$cli/opencode-windows-x64-baseline.zip")" \
   "- Architecture: arm64" "  InstallerUrl: $base/opencode-windows-arm64.zip" "  InstallerSha256: $(sum "$cli/opencode-windows-arm64.zip")"
 
-# The display name and uninstall key match what opencode-rune-setup registers for ai.opencode.desktop.
-manifests Anomaly.OpenCode.Desktop "OpenCode" "The open source AI coding agent as a desktop app." opencode-desktop \
-  "InstallerType: exe" "Scope: user" "UpgradeBehavior: install" "ProductCode: ai.opencode.desktop" \
+# The display name and uninstall key match what cheapcode-setup registers for ai.cheapcode.desktop.
+manifests CheapCode.CheapCode.Desktop "CheapCode" "The CheapCode desktop app." cheapcode-desktop \
+  "InstallerType: exe" "Scope: user" "UpgradeBehavior: install" "ProductCode: ai.cheapcode.desktop" \
   "InstallerSwitches:" "  Silent: --silent" "  SilentWithProgress: --silent" "  InstallLocation: --dir \"<INSTALLPATH>\"" \
-  "Protocols:" "- opencode" "Installers:" \
-  "- Architecture: x64" "  InstallerUrl: $base/opencode-desktop-win-x64.exe" "  InstallerSha256: $(sum "$desktop/opencode-desktop-win-x64.exe")" \
-  "- Architecture: arm64" "  InstallerUrl: $base/opencode-desktop-win-arm64.exe" "  InstallerSha256: $(sum "$desktop/opencode-desktop-win-arm64.exe")"
+  "Protocols:" "- cheapcode" "Installers:" \
+  "- Architecture: x64" "  InstallerUrl: $base/cheapcode-desktop-win-x64.exe" "  InstallerSha256: $(sum "$desktop/cheapcode-desktop-win-x64.exe")" \
+  "- Architecture: arm64" "  InstallerUrl: $base/cheapcode-desktop-win-arm64.exe" "  InstallerSha256: $(sum "$desktop/cheapcode-desktop-win-arm64.exe")"
 tail -n +1 "$out"/*/*

@@ -1,5 +1,5 @@
 {
-  description = "OpenCode development flake";
+  description = "CheapCode development flake";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -45,7 +45,7 @@
             opencode = final.callPackage ./nix/opencode.nix {
               inherit node_modules;
             };
-            opencode-desktop = final.callPackage ./nix/desktop.nix {
+            cheapcode-desktop = final.callPackage ./nix/desktop.nix {
               inherit opencode rev;
             };
           };
@@ -66,7 +66,7 @@
           desktop = pkgs.callPackage ./nix/desktop.nix {
             inherit opencode rev;
           };
-          opencode-desktop = desktop;
+          cheapcode-desktop = desktop;
           # Updater derivation with fakeHash - build fails and reveals correct hash.
           # Desktop FOD updaters live under desktop.passthru.updaters so packages.<system> stays flat.
           node_modules_updater = node_modules.override {

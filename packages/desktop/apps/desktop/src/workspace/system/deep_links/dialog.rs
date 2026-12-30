@@ -132,7 +132,7 @@ pub(crate) fn prompt_preview(raw: Option<&str>) -> Option<String> {
 }
 
 /// `DialogOpenDeepLink` (`packages/app/src/shell/deep-links/deep-links.tsx:96-153`, `opencode#65803`, `#67170`):
-/// asks before opening a folder from an `opencode-rune://` link, showing any pre-filled prompt
+/// asks before opening a folder from a `cheapcode://` link, showing any pre-filled prompt
 /// preview with Cancel focused by default so a stray Enter can never open an untrusted folder.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn dialog(s: &App, p: &Pal, cx: &Cx<App>) -> Vec<El> {

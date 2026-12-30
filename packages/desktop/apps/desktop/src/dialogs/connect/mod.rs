@@ -125,14 +125,9 @@ impl ConnectHost for App {
     }
 
     fn console_desktop_return(&self) -> bool {
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            crate::launch::product().scheme().eq_ignore_ascii_case("opencode")
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            false
-        }
+        // CheapCode owns its own URL schemes; the OpenCode Console return link targets
+        // `opencode://` (another app), so device-flow polling completes sign-in instead.
+        false
     }
 
     fn server_key(&self) -> ServerKey { crate::servers::runtime::active(self).clone() }

@@ -132,16 +132,16 @@ function extractUrlAuth() {
 }
 const initialUrlAuth = needsSlash ? { pairCode: null, directToken: null } : extractUrlAuth();
 
-const SIGNIN_KEY = 'opencode-rune.signin';
-const SESSION_TOKEN_KEY = 'opencode-rune.session-token';
-const WASM_MISMATCH_KEY = 'opencode-rune.wasm-mismatch-reload';
-const PROXY_REAUTH_KEY = 'opencode-rune.proxy-reauth-at';
+const SIGNIN_KEY = 'cheapcode.signin';
+const SESSION_TOKEN_KEY = 'cheapcode.session-token';
+const WASM_MISMATCH_KEY = 'cheapcode.wasm-mismatch-reload';
+const PROXY_REAUTH_KEY = 'cheapcode.proxy-reauth-at';
 const PROXY_REAUTH_COOLDOWN_MS = 15000;
 const PROXY_REAUTH_WINDOW_MS = 60000;
 const PROXY_REAUTH_MAX_ATTEMPTS = 2;
 const PROXY_REAUTH_STARTUP_MS = 30000;
 const PROXY_REAUTH_SW_ACK_MS = 100;
-const WARM_CRASH_KEY = 'opencode-rune.warm-pending';
+const WARM_CRASH_KEY = 'cheapcode.warm-pending';
 const LEGACY_SW_CACHE_RE = /^rune-v2-[0-9a-f]{12}$/;
 const REDEEM_TIMEOUT_MS = 10000;
 const REDEEM_MAX_BYTES = 65536;
@@ -454,7 +454,7 @@ if (!needsSlash) setStatus(hasWasm ? { kind: 'loading' } : { kind: 'error', key:
 const folder = location.pathname.replace(/[^/]*$/, '') || '/';
 function clearLegacyCookies() {
   const secure = location.protocol === 'https:' ? '; Secure' : '';
-  for (const name of ['opencode-rune-signin', 'opencode-rune-server']) {
+  for (const name of ['cheapcode-signin', 'cheapcode-server']) {
     for (const path of new Set([folder, '/'])) {
       try { document.cookie = `${name}=; Path=${path}; Max-Age=0; SameSite=Strict${secure}`; } catch {}
     }
@@ -1476,7 +1476,7 @@ window.addEventListener('runepanic', event => {
   const card = document.createElement('div');
   card.className = 'panic-card';
   const heading = document.createElement('h2');
-  heading.textContent = 'OpenCode ran into a problem';
+  heading.textContent = 'CheapCode ran into a problem';
   heading.style.cssText = 'margin:0 0 8px;font-size:14px;font-weight:600;color:var(--fg);';
   const body = document.createElement('p');
   body.textContent = 'Reload this tab to continue. Unsaved changes from the last few seconds may need to be re-entered.';

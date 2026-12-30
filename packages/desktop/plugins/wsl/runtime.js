@@ -107,12 +107,12 @@ runtime.DISCOVER_SCRIPT = [
 // Prints the saved `service.json` (or `service-local.json` falling back to `service.json` for
 // local builds) inside a format-split sentinel so login-shell startup output cannot corrupt JSON
 // parsing. Matches `shell_env.rs` config-dir resolution: `OPENCODE_CONFIG_DIR`, else
-// `<XDG_CONFIG_HOME || $HOME/.config>/opencode`. Prints nothing when absent or unreadable.
+// `<XDG_CONFIG_HOME || $HOME/.config>/cheapcode`. Prints nothing when absent or unreadable.
 runtime.serviceConfigScript = function serviceConfigScript(packaged, marker) {
     const lines = [
         '__oc_d="${OPENCODE_CONFIG_DIR:-}"',
-        '[ -n "$__oc_d" ] || [ -z "${XDG_CONFIG_HOME:-}" ] || __oc_d="$XDG_CONFIG_HOME/opencode"',
-        '[ -n "$__oc_d" ] || [ -z "${HOME:-}" ] || __oc_d="$HOME/.config/opencode"',
+        '[ -n "$__oc_d" ] || [ -z "${XDG_CONFIG_HOME:-}" ] || __oc_d="$XDG_CONFIG_HOME/cheapcode"',
+        '[ -n "$__oc_d" ] || [ -z "${HOME:-}" ] || __oc_d="$HOME/.config/cheapcode"',
         packaged ? '__oc_f="$__oc_d/service.json"' : '__oc_f="$__oc_d/service-local.json"',
     ];
     if (!packaged) {
@@ -524,11 +524,11 @@ runtime.serviceSidecarScript = function serviceSidecarScript(opencode, marker, s
         '  __oc_status_norm=$(__oc_norm_url "$__oc_status")',
         '  __oc_pid=""; __oc_sel_json=""',
         '  if [ -n "$__oc_status_norm" ]; then',
-        '    for __oc_file in "$__oc_state"/opencode/service*.json; do',
+        '    for __oc_file in "$__oc_state"/cheapcode/service*.json; do',
         '      if __oc_check_file "$__oc_file"; then break; fi',
         "    done",
         "  else",
-        '    __oc_check_file "$__oc_state/opencode/$__oc_channel_file" || true',
+        '    __oc_check_file "$__oc_state/cheapcode/$__oc_channel_file" || true',
         "  fi",
         "  unset __oc_raw",
         "}",

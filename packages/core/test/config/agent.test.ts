@@ -249,12 +249,12 @@ permissions: [{ action: edit, resource: "*", effect: deny }]`,
                   "*.env.*": "deny",
                   "*.env.example": "allow",
                   "*.dev.vars": "deny",
-                  "~/.local/share/opencode/mcp-auth.json": "deny",
-                  "$HOME/.local/share/opencode/mcp-auth.json": "deny",
+                  "~/.local/share/cheapcode/mcp-auth.json": "deny",
+                  "$HOME/.local/share/cheapcode/mcp-auth.json": "deny",
                 },
                 external_directory: {
                   "*": "ask",
-                  "~/.local/share/opencode/*": "deny",
+                  "~/.local/share/cheapcode/*": "deny",
                 },
               },
             }),
@@ -270,7 +270,7 @@ permissions: [{ action: edit, resource: "*", effect: deny }]`,
                   { action: "external_directory", resource: "*", effect: "allow" },
                   {
                     action: "external_directory",
-                    resource: "~/.local/share/opencode/*",
+                    resource: "~/.local/share/cheapcode/*",
                     effect: "deny",
                   },
                   { action: "read", resource: "*.env", effect: "deny" },
@@ -287,8 +287,8 @@ permissions: [{ action: edit, resource: "*", effect: deny }]`,
 
       const build = yield* agents.get(Agent.defaultID)
       if (!build) throw new Error("expected configured build agent")
-      const opencodeData = path.join(global.home, ".local", "share", "opencode", "*")
-      const mcpAuth = path.join(global.home, ".local", "share", "opencode", "mcp-auth.json")
+      const opencodeData = path.join(global.home, ".local", "share", "cheapcode", "*")
+      const mcpAuth = path.join(global.home, ".local", "share", "cheapcode", "mcp-auth.json")
       expect(build.permissions).toEqual([
         ...defaultPermissions,
         { action: "question", resource: "*", effect: "allow" },

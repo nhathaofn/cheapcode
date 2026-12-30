@@ -4,16 +4,16 @@
   content.
 -->
 
-# Report an opencode Issue
+# Report a CheapCode Issue
 
-Use this skill when the user wants to report an opencode issue or bug. Your job
+Use this skill when the user wants to report a CheapCode issue or bug. Your job
 is to turn the user's problem into a useful GitHub issue with standard
 diagnostics plus the context needed to reproduce and resolve it.
 
 ## Workflow
 
 1. Check that it is a bug. Read the documentation page for the area at
-   <https://opencode.ai/docs/>. If OpenCode works as documented, tell the user
+   <https://opencode.ai/docs/>. If CheapCode works as documented, tell the user
    instead of filing an issue.
 2. Search for an existing issue with
    `gh issue list --repo anomalyco/opencode --state all --search "<keywords>"`.
@@ -53,7 +53,7 @@ Collect these values when possible:
 - Install/channel context: include whether this appears to be local, dev, beta,
   or release if the version output or environment reveals it.
 - Active plugins: the snapshot lists plugins from opencode config only. Also
-  check `plugins` in `~/.config/opencode/cli.json` for terminal plugins, and
+  check `plugins` in `~/.config/cheapcode/cli.json` for terminal plugins, and
   local plugin files under `.opencode/plugin/` or `.opencode/plugins/`. Record
   plugin names and versions, and note if plugin status could not be determined.
 
@@ -62,8 +62,8 @@ guessing.
 
 ## Logs
 
-OpenCode writes logs to `opencode.log` in the log directory named in the
-snapshot, or `opencode-<channel>.log` for builds run from source. Find the
+CheapCode writes logs to `cheapcode.log` in the log directory named in the
+snapshot, or `cheapcode-<channel>.log` for builds run from source. Find the
 lines around the failure, such as the error and the few lines before it, and
 include only those, at most about 40 lines. Never attach a whole log file.
 
@@ -170,7 +170,7 @@ paste a token into chat:
   in a browser on another device.
 - **Token via environment variable (manual submit):** if `GH_TOKEN` is already
   set in a shell, the user can submit the confirmed issue themselves with
-  `gh issue create` there. A running OpenCode background service will not
+  `gh issue create` there. A running CheapCode background service will not
   inherit variables set later in the user's shell (`gh` recommends `GH_TOKEN`
   for headless use and fine-grained personal access tokens; see
   `gh help environment`).

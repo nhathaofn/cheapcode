@@ -121,7 +121,7 @@ fn build_meta_json(
     let display_hz = window.display_hz.filter(|hz| hz.is_finite());
 
     json!({
-        "app": match channel { "prod" => "opencode", "beta" => "opencode-rune", _ => "opencode-dev" },
+        "app": match channel { "prod" => "cheapcode", "beta" => "cheapcode-beta", _ => "cheapcode-dev" },
         "appVersion": build.version,
         "channel": channel,
         "os": std::env::consts::OS,

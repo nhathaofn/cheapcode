@@ -365,7 +365,7 @@ let
   # Extra shared libraries required by the optional runtime-downloaded CEF browser engine and
   # Office preview engine (matching apps/desktop/scripts/package-linux.sh). Because both engines
   # are downloaded at runtime as FHS glibc executables, stock NixOS needs `programs.nix-ld` with
-  # `programs.nix-ld.libraries = pkgs.opencode-desktop.passthru.nixLdLibraries;` to launch them.
+  # `programs.nix-ld.libraries = pkgs.cheapcode-desktop.passthru.nixLdLibraries;` to launch them.
   linuxEngineLibs = [
     stdenv.cc.cc.lib
     at-spi2-core
@@ -382,7 +382,7 @@ let
   ];
 in
 rustPlatform.buildRustPackage (finalAttrs: {
-  pname = "opencode-desktop";
+  pname = "cheapcode-desktop";
   inherit (opencode) version;
 
   src = lib.cleanSource ../packages/desktop;
@@ -394,7 +394,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   cargoBuildFlags = [
     "-p"
-    "opencode-desktop"
+    "cheapcode-desktop"
   ];
 
   # packages/desktop has no unit/integration tests by repo policy.
@@ -422,13 +422,13 @@ rustPlatform.buildRustPackage (finalAttrs: {
   buildInputs = [ sqlite zstd ] ++ lib.optionals stdenv.hostPlatform.isLinux linuxRuntimeLibs;
 
   desktopItems = lib.optional stdenv.hostPlatform.isLinux (makeDesktopItem {
-    name = "ai.opencode.desktop";
-    desktopName = "OpenCode";
-    exec = "opencode-desktop %u";
-    icon = "ai.opencode.desktop";
-    startupWMClass = "ai.opencode.desktop";
+    name = "ai.cheapcode.desktop";
+    desktopName = "CheapCode";
+    exec = "cheapcode-desktop %u";
+    icon = "ai.cheapcode.desktop";
+    startupWMClass = "ai.cheapcode.desktop";
     categories = [ "Development" ];
-    mimeTypes = [ "x-scheme-handler/opencode" ];
+    mimeTypes = [ "x-scheme-handler/cheapcode" ];
   });
 
   env = {
@@ -490,18 +490,18 @@ rustPlatform.buildRustPackage (finalAttrs: {
     lib.optionalString stdenv.hostPlatform.isLinux ''
       for size in 16 22 24 32 48 64 128 256; do
         install -Dm644 "apps/desktop/assets/icon-prod/linux/$size.png" \
-          "$out/share/icons/hicolor/''${size}x''${size}/apps/ai.opencode.desktop.png"
+          "$out/share/icons/hicolor/''${size}x''${size}/apps/ai.cheapcode.desktop.png"
       done
       install -Dm644 apps/desktop/assets/icon-prod/art-512.png \
-        "$out/share/icons/hicolor/512x512/apps/ai.opencode.desktop.png"
+        "$out/share/icons/hicolor/512x512/apps/ai.cheapcode.desktop.png"
 
       # Bundled CLI discovered by apps/desktop/src/workspace/servers/sidecar/cli.rs (`find_bundled_cli`).
-      install -Dm755 ${lib.getExe opencode} "$out/share/opencode/opencode-cli"
-      printf '%s\n' "${opencode.version}" > "$out/share/opencode/opencode-cli.version"
+      install -Dm755 ${lib.getExe opencode} "$out/share/cheapcode/opencode-cli"
+      printf '%s\n' "${opencode.version}" > "$out/share/cheapcode/opencode-cli.version"
 
       # Externalized non-English locales emitted by crates/opencode-i18n/build.rs when
       # OPENCODE_RUNE_BUILD_CHANNEL is non-local; bundle.rs resolves <prefix>/share/<exe_name>/i18n
-      # against the unwrapped $out/bin/opencode-desktop binary.
+      # against the unwrapped $out/bin/cheapcode-desktop binary.
       i18n_src="target/${stdenv.hostPlatform.rust.cargoShortTarget}/$cargoBuildType/i18n"
       if [[ ! -d "$i18n_src" ]]; then
         echo "nix/desktop.nix: missing required i18n directory $i18n_src" >&2
@@ -520,7 +520,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
         else
           i18n_spans_stems+=("''${base%.spans}")
         fi
-        install -Dm644 "$f" "$out/share/opencode-desktop/i18n/$base"
+        install -Dm644 "$f" "$out/share/cheapcode-desktop/i18n/$base"
       done
       if (( ''${#i18n_txt_stems[@]} == 0 && ''${#i18n_spans_stems[@]} == 0 )); then
         echo "nix/desktop.nix: empty required i18n directory $i18n_src" >&2
@@ -532,14 +532,14 @@ rustPlatform.buildRustPackage (finalAttrs: {
         exit 1
       fi
 
-      install -Dm644 LICENSE "$out/share/doc/opencode-desktop/LICENSE"
-      install -Dm644 THIRD_PARTY_NOTICES.md "$out/share/doc/opencode-desktop/THIRD_PARTY_NOTICES.md"
+      install -Dm644 LICENSE "$out/share/doc/cheapcode-desktop/LICENSE"
+      install -Dm644 THIRD_PARTY_NOTICES.md "$out/share/doc/cheapcode-desktop/THIRD_PARTY_NOTICES.md"
     ''
     + lib.optionalString stdenv.hostPlatform.isDarwin ''
-      app="$out/Applications/OpenCode.app/Contents"
+      app="$out/Applications/CheapCode.app/Contents"
       mkdir -p "$app/MacOS" "$app/Resources"
-      mv "$out/bin/opencode-desktop" "$app/MacOS/opencode-desktop"
-      makeWrapper "$app/MacOS/opencode-desktop" "$out/bin/opencode-desktop"
+      mv "$out/bin/cheapcode-desktop" "$app/MacOS/cheapcode-desktop"
+      makeWrapper "$app/MacOS/cheapcode-desktop" "$out/bin/cheapcode-desktop"
 
       install -Dm644 apps/desktop/assets/icon-prod/icon.icns "$app/Resources/icon.icns"
       install -Dm755 ${lib.getExe opencode} "$app/Resources/opencode-cli"
@@ -551,10 +551,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
       <?xml version="1.0" encoding="UTF-8"?>
       <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
       <plist version="1.0"><dict>
-        <key>CFBundleName</key><string>OpenCode</string>
-        <key>CFBundleDisplayName</key><string>OpenCode</string>
-        <key>CFBundleIdentifier</key><string>ai.opencode.desktop.nix</string>
-        <key>CFBundleExecutable</key><string>opencode-desktop</string>
+        <key>CFBundleName</key><string>CheapCode</string>
+        <key>CFBundleDisplayName</key><string>CheapCode</string>
+        <key>CFBundleIdentifier</key><string>ai.cheapcode.desktop.nix</string>
+        <key>CFBundleExecutable</key><string>cheapcode-desktop</string>
         <key>CFBundleIconFile</key><string>icon</string>
         <key>CFBundlePackageType</key><string>APPL</string>
         <key>CFBundleShortVersionString</key><string>${finalAttrs.version}</string>
@@ -564,11 +564,11 @@ rustPlatform.buildRustPackage (finalAttrs: {
         <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
         <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
         <key>CFBundleURLTypes</key><array><dict>
-          <key>CFBundleURLName</key><string>ai.opencode.desktop</string>
-          <key>CFBundleURLSchemes</key><array><string>opencode</string></array>
+          <key>CFBundleURLName</key><string>ai.cheapcode.desktop</string>
+          <key>CFBundleURLSchemes</key><array><string>cheapcode</string></array>
         </dict></array>
-        <key>NSLocalNetworkUsageDescription</key><string>OpenCode connects to devices on your local network for SSH servers you add, commands you run in its terminals, and sites you open in the browser pane.</string>
-        <key>NSMicrophoneUsageDescription</key><string>OpenCode uses the microphone when you dictate prompts or join voice sessions.</string>
+        <key>NSLocalNetworkUsageDescription</key><string>CheapCode connects to devices on your local network for SSH servers you add, commands you run in its terminals, and sites you open in the browser pane.</string>
+        <key>NSMicrophoneUsageDescription</key><string>CheapCode uses the microphone when you dictate prompts or join voice sessions.</string>
       </dict></plist>
       EOF
     '';
@@ -576,7 +576,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   # Add dlopen runtime libraries (Wayland, libxkbcommon, Vulkan, EGL, X11, fontconfig, D-Bus)
   # directly to DT_RUNPATH after fixupPhase's shrink-rpath so child terminals don't inherit LD_LIBRARY_PATH.
   postFixup = lib.optionalString stdenv.hostPlatform.isLinux ''
-    patchelf --add-rpath "${lib.makeLibraryPath linuxRuntimeLibs}" "$out/bin/opencode-desktop"
+    patchelf --add-rpath "${lib.makeLibraryPath linuxRuntimeLibs}" "$out/bin/cheapcode-desktop"
   '';
 
   passthru = {
@@ -589,14 +589,14 @@ rustPlatform.buildRustPackage (finalAttrs: {
   };
 
   meta = {
-    description = "OpenCode Desktop App";
+    description = "CheapCode Desktop App";
     longDescription = ''
-      Native Rust/Rune OpenCode Desktop application with bundled OpenCode CLI sidecar and
+      Native Rust/Rune CheapCode Desktop application with bundled OpenCode CLI sidecar and
       embedded Ghostty VT terminal. On stock NixOS, the optional runtime-downloaded Chromium/CEF
       browser pane and Office preview engines require `programs.nix-ld.enable = true` with
-      `programs.nix-ld.libraries = pkgs.opencode-desktop.passthru.nixLdLibraries`.
+      `programs.nix-ld.libraries = pkgs.cheapcode-desktop.passthru.nixLdLibraries`.
     '';
-    mainProgram = "opencode-desktop";
+    mainProgram = "cheapcode-desktop";
     inherit (opencode.meta) homepage license platforms;
   };
 })

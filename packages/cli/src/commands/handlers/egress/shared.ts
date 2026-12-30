@@ -27,7 +27,7 @@ export const discoverEndpoint = Effect.fn("cli.egress.discover-endpoint")(functi
 export const requireEndpoint = Effect.fn("cli.egress.require-endpoint")(function* () {
   const endpoint = yield* discoverEndpoint()
   if (endpoint !== undefined) return endpoint
-  return yield* Effect.fail(new Error("No running OpenCode server found. Start it or pass --server URL."))
+  return yield* Effect.fail(new Error("No running CheapCode server found. Start it or pass --server URL."))
 })
 
 export function egressRequest<A>(

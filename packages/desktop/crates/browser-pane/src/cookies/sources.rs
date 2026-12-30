@@ -103,6 +103,9 @@ fn electron_root(app_id: &str, fallback_base: &Path) -> PathBuf {
 }
 
 fn push_electron_defs(out: &mut Vec<Definition>, fallback_base: &Path) {
+    let _ = (out, fallback_base);
+    return;
+    #[allow(unreachable_code)]
     let specs: &[(&'static str, &'static str, &'static str, ElectronChannel)] = &[
         ("opencode", "OpenCode", "ai.opencode.desktop", ElectronChannel::Stable),
         ("opencode-beta", "OpenCode Beta", "ai.opencode.desktop.beta", ElectronChannel::Beta),

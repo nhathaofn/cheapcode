@@ -27,7 +27,7 @@ use super::{Web, gc_event, idb_cmd, lock_cache, now_ms, offline};
 
 pub(crate) use self::wire::TxErrTrack;
 
-const DB: &str = "opencode-rune-storage";
+const DB: &str = "cheapcode-storage";
 const STORES: [&str; 5] = ["documents", "blobs", "outbox", "previews", "caches"];
 /// Prefix inside `"blobs"` for persisted `touched_at` metadata (never collides with 64-hex SHA-256 IDs).
 const BLOB_META_PREFIX: &str = "meta:";

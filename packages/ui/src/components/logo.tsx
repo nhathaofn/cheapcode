@@ -35,27 +35,29 @@ export const Logo = (props: { class?: string }) => {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 234 42"
+      viewBox="0 0 240 42"
       fill="none"
       classList={{ [props.class ?? ""]: !!props.class }}
     >
       <g>
-        <path d="M18 30H6V18H18V30Z" fill="var(--icon-weak-base)" />
-        <path d="M18 12H6V30H18V12ZM24 36H0V6H24V36Z" fill="var(--icon-base)" />
-        <path d="M48 30H36V18H48V30Z" fill="var(--icon-weak-base)" />
-        <path d="M36 30H48V12H36V30ZM54 36H36V42H30V6H54V36Z" fill="var(--icon-base)" />
-        <path d="M84 24V30H66V24H84Z" fill="var(--icon-weak-base)" />
-        <path d="M84 24H66V30H84V36H60V6H84V24ZM66 18H78V12H66V18Z" fill="var(--icon-base)" />
-        <path d="M108 36H96V18H108V36Z" fill="var(--icon-weak-base)" />
-        <path d="M108 12H96V36H90V6H108V12ZM114 36H108V12H114V36Z" fill="var(--icon-base)" />
-        <path d="M144 30H126V18H144V30Z" fill="var(--icon-weak-base)" />
-        <path d="M144 12H126V30H144V36H120V6H144V12Z" fill="var(--icon-strong-base)" />
-        <path d="M168 30H156V18H168V30Z" fill="var(--icon-weak-base)" />
-        <path d="M168 12H156V30H168V12ZM174 36H150V6H174V36Z" fill="var(--icon-strong-base)" />
-        <path d="M198 30H186V18H198V30Z" fill="var(--icon-weak-base)" />
-        <path d="M198 12H186V30H198V12ZM204 36H180V6H198V0H204V36Z" fill="var(--icon-strong-base)" />
-        <path d="M234 24V30H216V24H234Z" fill="var(--icon-weak-base)" />
-        <path d="M216 12V18H228V12H216ZM234 24H216V30H234V36H210V6H234V24Z" fill="var(--icon-strong-base)" />
+        <path d="M24 30H6V18H24V30Z" fill="var(--icon-weak-base)" />
+        <path d="M24 12H6V30H24V36H0V6H24V12Z" fill="var(--icon-base)" />
+        <path d="M45 36H33V18H45V36Z" fill="var(--icon-weak-base)" />
+        <path d="M45 12H33V36H27V0H33V6H45V12ZM51 36H45V12H51V36Z" fill="var(--icon-base)" />
+        <path d="M78 24V30H60V24H78Z" fill="var(--icon-weak-base)" />
+        <path d="M78 24H60V30H78V36H54V6H78V24ZM60 18H72V12H60V18Z" fill="var(--icon-base)" />
+        <path d="M99 24V30H87V24H99Z" fill="var(--icon-weak-base)" />
+        <path d="M81 6H105V36H81V18H99V12H81V6ZM99 24H87V30H99V24Z" fill="var(--icon-base)" />
+        <path d="M126 30H114V18H126V30Z" fill="var(--icon-weak-base)" />
+        <path d="M114 30H126V12H114V30ZM132 36H114V42H108V6H132V36Z" fill="var(--icon-base)" />
+        <path d="M159 30H141V18H159V30Z" fill="var(--icon-weak-base)" />
+        <path d="M159 12H141V30H159V36H135V6H159V12Z" fill="var(--icon-strong-base)" />
+        <path d="M180 30H168V18H180V30Z" fill="var(--icon-weak-base)" />
+        <path d="M180 12H168V30H180V12ZM186 36H162V6H186V36Z" fill="var(--icon-strong-base)" />
+        <path d="M207 30H195V18H207V30Z" fill="var(--icon-weak-base)" />
+        <path d="M207 12H195V30H207V12ZM213 36H189V6H207V0H213V36Z" fill="var(--icon-strong-base)" />
+        <path d="M240 24V30H222V24H240Z" fill="var(--icon-weak-base)" />
+        <path d="M240 24H222V30H240V36H216V6H240V24ZM222 18H234V12H222V18Z" fill="var(--icon-strong-base)" />
       </g>
     </svg>
   )

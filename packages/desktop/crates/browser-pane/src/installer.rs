@@ -23,7 +23,7 @@ pub(crate) use net_trust::sidecar::{debug_env_os as dev_override, is_reparse_or_
 /// revision (`158.0.7.49`). Bump it when the app needs an engine built from newer engine code (a
 /// protocol change); a release of a newer CEF with the same revision is an update for every app
 /// that accepts it.
-pub const ENGINE_REVISION: u32 = 77;
+pub const ENGINE_REVISION: u32 = 79;
 pub const ENGINE_BUNDLE_NAME: &str = if cfg!(any(windows, target_os = "linux")) {
     "OpenCode Browser Engine"
 } else {
@@ -342,15 +342,15 @@ pub fn quit_wait() -> bool {
 
 #[cfg(feature = "engine")]
 pub(crate) fn engine_dirs() -> Option<rune::dirs::AppDirs> {
-    HOME.get().cloned().or_else(|| rune::dirs::AppDirs::new("co.anomaly.opencode"))
+    HOME.get().cloned().or_else(|| rune::dirs::AppDirs::new("ai.cheapcode.desktop.engine"))
 }
 
 #[cfg(feature = "engine")]
 pub(crate) fn fallback_dir() -> PathBuf {
     #[cfg(unix)]
-    return std::env::temp_dir().join(format!("co.anomaly.opencode-{}", user_id()));
+    return std::env::temp_dir().join(format!("ai.cheapcode.desktop.engine-{}", user_id()));
     #[cfg(not(unix))]
-    std::env::temp_dir().join("co.anomaly.opencode")
+    std::env::temp_dir().join("ai.cheapcode.desktop.engine")
 }
 
 #[cfg(all(feature = "engine", unix))]

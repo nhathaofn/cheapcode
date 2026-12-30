@@ -978,9 +978,9 @@ jobs:
         env:
           ARCH: ${{ matrix.arch }}
         run: |
-          apps/installer/scripts/package.ps1 -Out "$env:RUNNER_TEMP/raw" -Arch $env:ARCH -Payload "$env:RUNNER_TEMP/in/sign-desktop-windows-zst-$env:ARCH/opencode-desktop-win-$env:ARCH.tar.zst"
+          apps/installer/scripts/package.ps1 -Out "$env:RUNNER_TEMP/raw" -Arch $env:ARCH -Payload "$env:RUNNER_TEMP/in/sign-desktop-windows-zst-$env:ARCH/cheapcode-desktop-win-$env:ARCH.tar.zst"
           New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP/out" | Out-Null
-          Copy-Item -LiteralPath "$env:RUNNER_TEMP/raw/OpenCode-Rune-$env:OPENCODE_RUNE_VERSION-windows-$env:ARCH-setup.exe" -Destination "$env:RUNNER_TEMP/out/opencode-desktop-win-$env:ARCH.exe" -Force
+          Copy-Item -LiteralPath "$env:RUNNER_TEMP/raw/CheapCode-$env:OPENCODE_RUNE_VERSION-windows-$env:ARCH-setup.exe" -Destination "$env:RUNNER_TEMP/out/cheapcode-desktop-win-$env:ARCH.exe" -Force
       - id: upload
         uses: ./.github/release/upload
         with:
@@ -1094,8 +1094,8 @@ jobs:
           SEER_TEAM_ID: 5NZ4Q7NXJ4
         run: |
           command -v zstd > /dev/null || brew install zstd
-          app_name=$([ "$OPENCODE_RUNE_BUILD_CHANNEL" = stable ] && echo "OpenCode" || echo "OpenCode Dev")
-          stem="$RUNNER_TEMP/in/sign-desktop-macos-$ARCH/opencode-desktop-mac-$ARCH"
+          app_name=$([ "$OPENCODE_RUNE_BUILD_CHANNEL" = stable ] && echo "CheapCode" || echo "CheapCode Dev")
+          stem="$RUNNER_TEMP/in/sign-desktop-macos-$ARCH/cheapcode-desktop-mac-$ARCH"
           xcrun stapler validate "$stem.dmg"
           spctl --assess --type open --context context:primary-signature --verbose=2 "$stem.dmg"
           check=$(mktemp -d)
@@ -1130,8 +1130,8 @@ jobs:
           if (-not $pub) { throw 'Could not read EXPECTED_PUBLISHER' }
           $tar = Join-Path $env:SystemRoot 'System32\tar.exe'
           foreach ($a in 'x64', 'arm64') {
-            $zst = "$env:RUNNER_TEMP/in/sign-desktop-windows-zst-$a/opencode-desktop-win-$a.tar.zst"
-            $zip = "$env:RUNNER_TEMP/in/sign-desktop-windows-zip/opencode-desktop-win-$a.zip"
+            $zst = "$env:RUNNER_TEMP/in/sign-desktop-windows-zst-$a/cheapcode-desktop-win-$a.tar.zst"
+            $zip = "$env:RUNNER_TEMP/in/sign-desktop-windows-zip/cheapcode-desktop-win-$a.zip"
             $list = @(& $tar -tvf $zst)
             if ($LASTEXITCODE -ne 0 -or $list.Count -eq 0) { throw "Could not inspect $zst" }
             foreach ($l in $list) { if ($l.Length -gt 0 -and $l[0] -notin '-', 'd') { throw "Disallowed tar entry in ${zst}: $l" } }
@@ -1150,8 +1150,8 @@ jobs:
               if ($cn -notin @($pub, 'Anomaly Innovations, Inc')) { throw "Unexpected signer '$cn' on $($pe.FullName)" }
             }
           }
-          $ver = (& "$env:RUNNER_TEMP/v-zst-x64/opencode-desktop.exe" --version | Out-String).Trim()
-          if ($ver -ne "opencode-rune $env:OPENCODE_RUNE_VERSION ($env:OPENCODE_RUNE_BUILD_CHANNEL)") { throw "Unexpected --version: $ver" }
+          $ver = (& "$env:RUNNER_TEMP/v-zst-x64/CheapCode.exe" --version | Out-String).Trim()
+          if ($ver -ne "cheapcode $env:OPENCODE_RUNE_VERSION ($env:OPENCODE_RUNE_BUILD_CHANNEL)") { throw "Unexpected --version: $ver" }
 
   desktop-deltas:
     needs: [plan, plan-engines, tag, build-desktop-linux, sign-desktop-macos, sign-desktop-windows-app]

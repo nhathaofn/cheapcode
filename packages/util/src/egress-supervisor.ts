@@ -104,7 +104,7 @@ export function commandMatchesEgress(record: PidRecord, marker: string): boolean
  * Kill a stale child only when its command line proves it belongs to this
  * OpenCode owner directory/config. Never kills an unrelated wireproxy/tor.
  */
-export function cleanupStalePid(pidFile: string, marker = "opencode"): { killed: boolean; reason?: string } {
+export function cleanupStalePid(pidFile: string, marker = "cheapcode"): { killed: boolean; reason?: string } {
   const record = readPidRecord(pidFile)
   if (!record) {
     try {

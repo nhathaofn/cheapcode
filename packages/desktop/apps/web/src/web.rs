@@ -6,7 +6,7 @@
 
 use std::cell::Cell;
 
-use opencode_desktop::{App, web_api};
+use cheapcode_desktop::{App, web_api};
 use wasm_bindgen::{JsCast, closure::Closure, prelude::wasm_bindgen};
 
 use crate::{browser_history, icons};
@@ -37,7 +37,7 @@ thread_local! {
 mod preview {
     use std::cell::Cell;
 
-    use opencode_desktop::web_api;
+    use cheapcode_desktop::web_api;
 
     /// Validated initial preview target for the opt-in static browser playground.
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]

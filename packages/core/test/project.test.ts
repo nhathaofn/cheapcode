@@ -514,7 +514,7 @@ describe("Project.resolve", () => {
     Effect.gen(function* () {
       const tmp = yield* tmpdirScoped()
       yield* Effect.promise(() => initRepo(tmp.path, { commit: true }))
-      yield* Effect.promise(() => Bun.write(path.join(tmp.path, ".git", "opencode"), "\u0000".repeat(40)))
+      yield* Effect.promise(() => Bun.write(path.join(tmp.path, ".git", "cheapcode"), "\u0000".repeat(40)))
       const project = yield* Project.Service
 
       const result = yield* project.resolve(abs(tmp.path))
@@ -574,7 +574,7 @@ describe("Project.resolve", () => {
     Effect.gen(function* () {
       const tmp = yield* tmpdirScoped()
       yield* Effect.promise(() => initRepo(tmp.path, { commit: true, remote: "git@github.com:owner/repo.git" }))
-      yield* Effect.promise(() => Bun.write(path.join(tmp.path, ".git", "opencode"), "old-id"))
+      yield* Effect.promise(() => Bun.write(path.join(tmp.path, ".git", "cheapcode"), "old-id"))
       const project = yield* Project.Service
 
       const result = yield* project.resolve(abs(tmp.path))
@@ -592,7 +592,7 @@ describe("Project.resolve", () => {
 
       yield* project.resolve(abs(tmp.path))
 
-      expect(yield* Effect.promise(() => Bun.file(path.join(tmp.path, ".git", "opencode")).exists())).toBe(false)
+      expect(yield* Effect.promise(() => Bun.file(path.join(tmp.path, ".git", "cheapcode")).exists())).toBe(false)
     }),
   )
 
@@ -668,7 +668,7 @@ describe("Project.resolve", () => {
         Effect.promise(() => $`rm -rf ${worktree}`.quiet().nothrow()).pipe(Effect.ignore),
       )
       yield* Effect.promise(() => initRepo(tmp.path, { commit: true, remote: "git@github.com:owner/repo.git" }))
-      yield* Effect.promise(() => Bun.write(path.join(tmp.path, ".git", "opencode"), "old-id"))
+      yield* Effect.promise(() => Bun.write(path.join(tmp.path, ".git", "cheapcode"), "old-id"))
       yield* Effect.promise(() => $`git worktree add ${worktree} -b test-${Date.now()}`.cwd(tmp.path).quiet())
       const project = yield* Project.Service
       const db = (yield* Database.Service).db
@@ -1043,9 +1043,9 @@ describe("Project.resolve", () => {
       const unborn = yield* tmpdirScoped()
       yield* Effect.promise(async () => {
         await initRepo(both.path, { commit: true, remote: "git@github.com:Acme/App.git" })
-        await Bun.write(path.join(both.path, ".git", "opencode"), "v1-cached-id")
+        await Bun.write(path.join(both.path, ".git", "cheapcode"), "v1-cached-id")
         await initRepo(v1Only.path, { commit: true, remote: "git@github.com:Beta/App.git" })
-        await Bun.write(path.join(v1Only.path, ".git", "opencode"), "v1-only-id")
+        await Bun.write(path.join(v1Only.path, ".git", "cheapcode"), "v1-only-id")
         await initRepo(unborn.path)
       })
       const bothRoot = yield* real(both.path)

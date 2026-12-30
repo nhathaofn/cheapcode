@@ -11,7 +11,7 @@
 
 use std::cell::RefCell;
 
-use opencode_desktop::App;
+use cheapcode_desktop::App;
 use rune::AppHandle;
 use wasm_bindgen::{JsCast, JsValue, closure::Closure, prelude::wasm_bindgen};
 

@@ -169,7 +169,7 @@ fn localize_apply_failure(mut f: LastApplyFailure) -> LastApplyFailure {
 #[cfg(target_os = "macos")]
 pub(crate) fn mac_warm_config() -> rune_update::macos::WarmConfig {
     rune_update::macos::WarmConfig {
-        mac_dylib_prefix: Some("libopencode_layer_".to_owned()),
+        mac_dylib_prefix: Some("libcheapcode_layer_".to_owned()),
         mac_bundle_fonts: vec![
             "InterVariable.ttf".to_owned(),
             "OpenMono-Regular.ttf".to_owned(),
@@ -200,10 +200,10 @@ pub(crate) fn macos_supervisor_options() -> rune_update::macos::SupervisorOption
 #[cfg(target_os = "linux")]
 pub(crate) fn linux_package_name() -> &'static str {
     match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
-        Some("stable") => "opencode",
-        Some("dev") => "opencode-dev",
-        Some("beta") => "opencode-rune",
-        _ => "opencode-dev-local",
+        Some("stable") => "cheapcode",
+        Some("dev") => "cheapcode-dev",
+        Some("beta") => "cheapcode-beta",
+        _ => "cheapcode-dev-local",
     }
 }
 
@@ -215,10 +215,10 @@ pub(crate) fn linux_wm_class() -> &'static str {
         return id;
     }
     match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
-        Some("stable") => "ai.opencode.desktop",
-        Some("dev") => "ai.opencode.desktop.dev",
-        Some("beta") => "opencode-rune",
-        _ => "ai.opencode.desktop.local",
+        Some("stable") => "ai.cheapcode.desktop",
+        Some("dev") => "ai.cheapcode.desktop.dev",
+        Some("beta") => "ai.cheapcode.desktop.beta",
+        _ => "ai.cheapcode.desktop.local",
     }
 }
 
@@ -230,9 +230,9 @@ fn linux_url_scheme() -> String {
         return raw.to_ascii_lowercase();
     }
     match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
-        Some("stable" | "dev") => "opencode".to_owned(),
-        Some("beta") => "opencode-rune-beta".to_owned(),
-        _ => "opencode-local".to_owned(),
+        Some("stable" | "dev") => "cheapcode".to_owned(),
+        Some("beta") => "cheapcode-beta".to_owned(),
+        _ => "cheapcode-local".to_owned(),
     }
 }
 
@@ -245,9 +245,9 @@ pub(crate) fn build_linux_config(
         .with_package_name(pkg)
         .with_wm_class(linux_wm_class())
         .with_url_scheme(linux_url_scheme())
-        .with_stage_root_prefix("opencode-rune")
-        .with_version_banner_prefix("opencode-rune")
-        .with_managed_desktop_marker("X-OpenCode-Managed=true")
+        .with_stage_root_prefix("cheapcode")
+        .with_version_banner_prefix("cheapcode")
+        .with_managed_desktop_marker("X-CheapCode-Managed=true")
         .with_legacy_stage_warm_env("OPENCODE_STAGE_WARM")
         .with_appimage_inner_bin(Some(pkg.to_owned()))
         .with_user_data_sentinel("storage")
@@ -256,10 +256,10 @@ pub(crate) fn build_linux_config(
         .with_forbidden_data_dirs(vec![
             ".opencode".to_owned(),
             "opencode".to_owned(),
-            "rune-opencode".to_owned(),
-            "rune-opencode.stable".to_owned(),
-            "rune-opencode.beta".to_owned(),
-            "rune-opencode.debug".to_owned(),
+            "cheapcode".to_owned(),
+            "cheapcode.stable".to_owned(),
+            "cheapcode.beta".to_owned(),
+            "cheapcode.debug".to_owned(),
         ])
         .with_allow_local_channel(debug_feed().is_some())
         .with_legacy_xdg_data_app_dir(format!("{pkg}-app"))
@@ -271,7 +271,7 @@ pub(crate) fn build_linux_config(
     if build_ch == "beta" {
         linux = linux.with_legacy_channel_alias("dev", "beta");
     }
-    linux.desktop_prefix_key = "X-OpenCode-Prefix".to_owned();
+    linux.desktop_prefix_key = "X-CheapCode-Prefix".to_owned();
     linux.extra_share_files = vec![
         format!("{pkg}/opencode-cli.version"),
         format!("{pkg}/apparmor-profile"),
@@ -339,7 +339,7 @@ pub(crate) fn make_platform() -> Option<Arc<dyn Platform>> {
                 let skip_gk = debug_skip_gatekeeper() && is_loopback_http(&service);
                 let mac_cfg = rune_update::macos::MacUpdateConfig {
                     warm: mac_warm_config(),
-                    legacy_stage_slug: Some("OpenCode-Rune".to_owned()),
+                    legacy_stage_slug: Some("CheapCode".to_owned()),
                     skip_gatekeeper: skip_gk,
                     require_gatekeeper: Some(!skip_gk),
                     auto_install_env: Some("OPENCODE_RUNE_AUTO_INSTALL_ON_READY".to_owned()),

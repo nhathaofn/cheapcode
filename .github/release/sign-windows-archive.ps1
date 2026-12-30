@@ -89,8 +89,8 @@ if ($Mode -eq 'UnpackDesktop') {
     $stage = Join-Path $env:RUNNER_TEMP "work\desktop-$a"
     & $PSCommandPath -Mode Unpack -Arch $a -BundleRoot '.' `
       -InputArchive (Join-Path $env:RUNNER_TEMP "in\build-desktop-windows-$a\unsigned-desktop-windows-$a.zip") `
-      -StageDir $stage -AllowPE @('opencode-desktop.exe','opencode-desktop.dll') `
-      -RequireMinStackExe 'opencode-desktop.exe' -AllowData $data -AllowI18n
+      -StageDir $stage -AllowPE @('CheapCode.exe','CheapCode.dll') `
+      -RequireMinStackExe 'CheapCode.exe' -AllowData $data -AllowI18n
     $cliTarget = if ($a -eq 'x64') { 'x64-baseline' } else { 'arm64' }
     $tgz = Join-Path $env:RUNNER_TEMP "in\build-npm-windows\opencode-cli-windows-$cliTarget-$cliVer.tgz"
     if (-not (Test-Path -LiteralPath $tgz -PathType Leaf)) { throw "Missing CLI tarball: $tgz" }
@@ -129,8 +129,8 @@ if ($Mode -eq 'UnpackDesktop') {
 if ($Mode -eq 'PackDesktop') {
   foreach ($a in 'x64', 'arm64') {
     & $PSCommandPath -Mode Pack -BundleRoot '.' -StageDir (Join-Path $env:RUNNER_TEMP "work\desktop-$a") `
-      -OutTarZst "$env:RUNNER_TEMP\out-zst-$a\opencode-desktop-win-$a.tar.zst" `
-      -OutZip "$env:RUNNER_TEMP\out-zip\opencode-desktop-win-$a.zip"
+      -OutTarZst "$env:RUNNER_TEMP\out-zst-$a\cheapcode-desktop-win-$a.tar.zst" `
+      -OutZip "$env:RUNNER_TEMP\out-zip\cheapcode-desktop-win-$a.zip"
   }
   return
 }
@@ -139,7 +139,7 @@ if ($Mode -eq 'StageSetup') {
   if (Test-Path -LiteralPath $work) { Remove-Item -Recurse -Force -LiteralPath $work }
   New-Item -ItemType Directory -Force -Path $work | Out-Null
   foreach ($a in 'x64', 'arm64') {
-    $src = Join-Path $env:RUNNER_TEMP "in\pack-desktop-windows-$a\opencode-desktop-win-$a.exe"
+    $src = Join-Path $env:RUNNER_TEMP "in\pack-desktop-windows-$a\cheapcode-desktop-win-$a.exe"
     if (-not (Test-Path -LiteralPath $src -PathType Leaf)) { throw "Missing setup executable: $src" }
     $b = [IO.File]::ReadAllBytes($src)
     if ($b.Length -lt 0x100) { throw "Truncated setup PE: $src" }
@@ -149,7 +149,7 @@ if ($Mode -eq 'StageSetup') {
     $machine = [BitConverter]::ToUInt16($b, $off + 4)
     $optMagic = [BitConverter]::ToUInt16($b, $off + 24)
     if ($machine -ne $expectedMachine -or $optMagic -ne 0x20B) { throw "Setup PE arch/magic mismatch for $a (machine=0x$($machine.ToString('x4')) magic=0x$($optMagic.ToString('x')))" }
-    Copy-Item -LiteralPath $src -Destination (Join-Path $work "opencode-desktop-win-$a.exe") -Force
+    Copy-Item -LiteralPath $src -Destination (Join-Path $work "cheapcode-desktop-win-$a.exe") -Force
   }
   Write-Output 'ok - staged Windows desktop setups (x64, arm64)'
   return
@@ -160,9 +160,9 @@ if ($Mode -eq 'PackSetup') {
   & $PSCommandPath -Mode Pack -BundleRoot '.' -StageDir $work
   New-Item -ItemType Directory -Force -Path $out | Out-Null
   foreach ($a in 'x64', 'arm64') {
-    $src = Join-Path $work "opencode-desktop-win-$a.exe"
+    $src = Join-Path $work "cheapcode-desktop-win-$a.exe"
     if (-not (Test-Path -LiteralPath $src -PathType Leaf)) { throw "Missing signed setup: $src" }
-    Copy-Item -LiteralPath $src -Destination (Join-Path $out "opencode-desktop-win-$a.exe") -Force
+    Copy-Item -LiteralPath $src -Destination (Join-Path $out "cheapcode-desktop-win-$a.exe") -Force
   }
   Write-Output 'ok - verified and packed Windows desktop setups (x64, arm64)'
   return

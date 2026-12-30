@@ -438,7 +438,7 @@ export function isNativeFetch(fetcher: unknown): boolean {
 }
 
 export function egressGlobalDataDir(): string {
-  return roots("opencode").data
+  return roots("cheapcode").data
 }
 
 export function egressDataDir(): string {

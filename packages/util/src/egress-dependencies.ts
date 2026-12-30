@@ -251,7 +251,7 @@ function dependencyReport(
         name,
         installed: false,
         detail: `${envName} points to ${resolved.envValue ?? ""}, which does not exist (explicit override fails closed).`,
-        hint: `Fix or unset ${envName}; OpenCode does not fall back to another binary while it is set.`,
+        hint: `Fix or unset ${envName}; CheapCode does not fall back to another binary while it is set.`,
       }
     }
     return {
@@ -260,7 +260,7 @@ function dependencyReport(
       installed: false,
       detail: missingDetail,
       hint:
-        `${missingDetail} OpenCode auto-installs pinned ${name} ${pinnedVersion(id)} on setup; ` +
+        `${missingDetail} CheapCode auto-installs pinned ${name} ${pinnedVersion(id)} on setup; ` +
         `you can also set ${envName}${id === "impersonate" ? ' (or "" / 0 / none to disable)' : ""} or install it manually.`,
     }
   }
@@ -298,7 +298,7 @@ export function inspect(): Report {
   const tor = dependencyReport(
     "tor",
     "Tor",
-    "Tor routing uses the bundled Tor Expert Bundle and stops with OpenCode.",
+    "Tor routing uses the bundled Tor Expert Bundle and stops with CheapCode.",
     "Tor was not found (bundled, managed install, or PATH).",
   )
   const impersonate = dependencyReport(

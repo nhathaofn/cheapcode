@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 5-second zero-dependency scaffolder for OpenCode (Rune) PsychoScript plugins.
+// 5-second zero-dependency scaffolder for CheapCode (Rune) PsychoScript plugins.
 // Runs on Bun or Node.js >= 18.
 //
 // Usage:
@@ -174,7 +174,7 @@ function makeManifest(id, title, entry, contractVersion, schemaRef) {
     `id = ${JSON.stringify(id)}`,
     `name = ${JSON.stringify(title)}`,
     `version = "0.1.0"`,
-    `description = ${JSON.stringify(`${title} plugin for OpenCode (Rune)`)}`,
+    `description = ${JSON.stringify(`${title} plugin for CheapCode (Rune)`)}`,
     `contract = ${JSON.stringify(contractVersion)}`,
     `entry = ${JSON.stringify(entry)}`,
     `capabilities = []`,
@@ -710,7 +710,7 @@ function main() {
     }
   }
 
-  console.log(`Created OpenCode plugin "${opts.name}" (${opts.lang.toUpperCase()}) in ${targetDir}`);
+  console.log(`Created CheapCode plugin "${opts.name}" (${opts.lang.toUpperCase()}) in ${targetDir}`);
   console.log("");
   console.log("Files:");
   console.log(`  - ${join(targetDir, "plugin.toml")}`);

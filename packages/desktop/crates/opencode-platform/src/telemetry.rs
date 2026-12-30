@@ -137,9 +137,9 @@ mod native {
 
     fn on() -> bool {
         match config() {
-            Config::Off => otlp_lite::start("opencode-rune", env!("CARGO_PKG_VERSION"), None),
-            Config::WhenListening(to) => otlp_lite::start_when_listening("opencode-rune", env!("CARGO_PKG_VERSION"), to),
-            Config::Always(to) => otlp_lite::start("opencode-rune", env!("CARGO_PKG_VERSION"), Some(to)),
+            Config::Off => otlp_lite::start("cheapcode", env!("CARGO_PKG_VERSION"), None),
+            Config::WhenListening(to) => otlp_lite::start_when_listening("cheapcode", env!("CARGO_PKG_VERSION"), to),
+            Config::Always(to) => otlp_lite::start("cheapcode", env!("CARGO_PKG_VERSION"), Some(to)),
         }
         otlp_lite::on()
     }

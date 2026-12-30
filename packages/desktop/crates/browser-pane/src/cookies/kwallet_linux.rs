@@ -34,7 +34,7 @@ use super::electron_linux::{
 use super::sources::{trim_trailing_newlines, zeroize_bytes};
 
 const KWALLET_IFACE: &str = "org.kde.KWallet";
-const KWALLET_APP_ID: &str = "OpenCode";
+const KWALLET_APP_ID: &str = "CheapCode";
 const DEFAULT_WALLET: &str = "kdewallet";
 const MAX_WALLET_NAME_BYTES: usize = MAX_DBUS_NAME_LEN;
 const HANDLE_CLOSE_RESERVE: Duration = Duration::from_millis(250);

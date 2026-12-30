@@ -415,7 +415,7 @@ command.isPortInUse = function isPortInUse(detail) {
 };
 
 const DUMP_REGISTRATIONS =
-    'for file in "${XDG_STATE_HOME:-$HOME/.local/state}"/opencode/service*.json; do\n' +
+    'for file in "${XDG_STATE_HOME:-$HOME/.local/state}"/cheapcode/service*.json; do\n' +
     '  if [ ! -f "$file" ]; then continue; fi\n' +
     "  alive=unknown\n" +
     '  pid=$(sed -n \'s/.*"pid"[[:space:]]*:[[:space:]]*\\([0-9][0-9]*\\).*/\\1/p\' "$file" 2>/dev/null | head -n 1 || true)\n' +

@@ -7,7 +7,7 @@
 //!   `pagehide`/`visibilitychange` flush immediately). Window frames are unused on `wasm32`
 //!   (browsers run single-window, so legacy `rune.window_state` keys are skipped at boot and
 //!   `Cmd::Window` is a no-op).
-//! - `IndexedDB` (`opencode-rune-storage`, v1) holds documents, blobs, the outbox, session
+//! - `IndexedDB` (`cheapcode-storage`, v1) holds documents, blobs, the outbox, session
 //!   previews and caches. Document (3 s) and preview/cache (5 s) writes coalesce via `WriteBehind`
 //!   (flushed on `FlushReason`/`pagehide`/`OutboxOp::Put`), eliminating per-keystroke transactions.
 //!   Unreferenced blobs are swept atomically by Desktop's `DraftGc` machine using persisted

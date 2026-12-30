@@ -350,16 +350,16 @@ fn build_id(identity: BuildIdentity) -> String {
     match identity.commit {
         Some(sha) => {
             let short = sha.get(..sha.len().min(9)).unwrap_or(sha);
-            format!("opencode-rune/{ver} ({ch}+{short})")
+            format!("cheapcode/{ver} ({ch}+{short})")
         }
-        None => format!("opencode-rune/{ver} ({ch})"),
+        None => format!("cheapcode/{ver} ({ch})"),
     }
 }
 
 pub(super) fn default_file_name(now_ms: i64) -> String {
     let iso = super::super::motion_log::iso(now_ms as f64);
     let stamp = iso.get(..19).unwrap_or(&iso).replace(['-', ':'], "");
-    format!("opencode-capture-{stamp}.runecap")
+    format!("cheapcode-capture-{stamp}.runecap")
 }
 
 pub(super) fn live_source_label(now_ms: i64) -> String {

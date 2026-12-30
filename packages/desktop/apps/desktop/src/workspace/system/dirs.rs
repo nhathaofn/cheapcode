@@ -2,26 +2,23 @@
 //!
 //! | What | macOS | Windows |
 //! | --- | --- | --- |
-//! | The app's database (`opencode.sqlite`: settings, windows, tabs, drafts, prompt history) | `~/Library/Application Support/rune-opencode` | `%APPDATA%\rune-opencode` |
-//! | Caches (Office fonts, updates) | `~/Library/Caches/rune-opencode` | `%LOCALAPPDATA%\rune-opencode\Cache` |
-//! | Motion log, historical `perf/` logs | `~/Library/Logs/opencode-rune` (`opencode-rune.stable`, `.beta`, `.pr-<N>`, `.debug` on those channels) | `%LOCALAPPDATA%\rune-opencode\Logs` |
-//! | Update downloads and records | `~/Library/Caches/<team bundle id>/Updates` | `%LOCALAPPDATA%\rune-opencode\Cache\Updates` |
-//! | Browser engine: installed versions, browser profiles (shared with every app with a browser pane) | `~/Library/Application Support/co.anomaly.opencode` | `%LOCALAPPDATA%\co.anomaly.opencode` |
+//! | The app's database (`opencode.sqlite`: settings, windows, tabs, drafts, prompt history) | `~/Library/Application Support/cheapcode` | `%APPDATA%\cheapcode` |
+//! | Caches (Office fonts, updates) | `~/Library/Caches/cheapcode` | `%LOCALAPPDATA%\cheapcode\Cache` |
+//! | Motion log, historical `perf/` logs | `~/Library/Logs/cheapcode` (`cheapcode.stable`, `.beta`, `.pr-<N>`, `.debug` on those channels) | `%LOCALAPPDATA%\cheapcode\Logs` |
+//! | Update downloads and records | `~/Library/Caches/<team bundle id>/Updates` | `%LOCALAPPDATA%\cheapcode\Cache\Updates` |
+//! | Browser engine: installed versions, browser profiles | `~/Library/Application Support/ai.cheapcode.desktop.engine` | `%LOCALAPPDATA%\ai.cheapcode.desktop.engine` |
 //!
-//! Linux follows XDG. The folder names differ from OpenCode Desktop's (`ai.opencode.desktop*`),
-//! so the two apps never share files. `RUNE_DIRS_ROOT=<root>` moves every folder this app writes
-//! under `<root>` for an isolated run.
+//! Linux follows XDG. Every folder uses the `cheapcode` slug, so CheapCode never reads or writes
+//! OpenCode's files. `RUNE_DIRS_ROOT=<root>` moves every folder this app writes under `<root>` for
+//! an isolated run.
 //!
-//! A debug build keeps its own folders, `rune-opencode.debug` in place of `rune-opencode`, unless
+//! A debug build keeps its own folders, `cheapcode.debug` in place of `cheapcode`, unless
 //! `RUNE_DIRS_ROOT` places them: a development or harness run never reads or writes the profile a
-//! release build keeps, as OpenCode Desktop's unpackaged runs keep `ai.opencode.desktop.dev`
-//! apart from the release's (`packages/desktop/src/main/constants.ts`, `APP_ID`). A pull
-//! request's build (`anomaly.opencode-rune.pr.<N>`) keeps `rune-opencode.pr-<N>`, as each of
-//! OpenCode Desktop's channels has its own `userData`: installing, running or uninstalling one
-//! never touches another's profile (a `RUNE_DIRS_ROOT` run, apart already, keeps `rune-opencode`
-//! under its root). Stable and beta builds keep `rune-opencode.stable` and `rune-opencode.beta`
-//! (apps of their own beside dev's, as OpenCode Desktop's Dev, Beta and production apps are);
-//! dev keeps `rune-opencode`. The browser engine's folder stays shared.
+//! release build keeps. A pull request's build (`ai.cheapcode.desktop.pr.<N>`) keeps
+//! `cheapcode.pr-<N>`, so each channel has its own profile: installing, running or uninstalling
+//! one never touches another's (a `RUNE_DIRS_ROOT` run, apart already, keeps `cheapcode` under its
+//! root). Stable and beta builds keep `cheapcode.stable` and `cheapcode.beta`; dev keeps
+//! `cheapcode`.
 
 use std::borrow::Cow;
 use std::path::PathBuf;
@@ -34,9 +31,9 @@ use rune::dirs::AppDirs;
 use crate::App;
 
 #[cfg(not(target_arch = "wasm32"))]
-const APP_ID: &str = "rune-opencode";
+const APP_ID: &str = "cheapcode";
 #[cfg(not(target_arch = "wasm32"))]
-const DEBUG_APP_ID: &str = "rune-opencode.debug";
+const DEBUG_APP_ID: &str = "cheapcode.debug";
 
 /// The app's folders, for code that removes them (`install`).
 #[cfg(not(target_arch = "wasm32"))]
@@ -44,7 +41,7 @@ pub(crate) fn app() -> Option<&'static AppDirs> {
     static DIRS: OnceLock<Option<AppDirs>> = OnceLock::new();
     DIRS.get_or_init(|| {
         let dirs = AppDirs::new(APP_ID)?;
-        // A `RUNE_DIRS_ROOT` run is apart already, and the harness seeds `rune-opencode` there.
+        // A `RUNE_DIRS_ROOT` run is apart already, and the harness seeds `cheapcode` there.
         if dirs.is_rooted() {
             return Some(dirs);
         }
@@ -53,8 +50,8 @@ pub(crate) fn app() -> Option<&'static AppDirs> {
     .as_ref()
 }
 
-/// A release build's folders' name: `rune-opencode`, or a pull request's build's own
-/// `rune-opencode.pr-<N>` (its bundle id, `anomaly.opencode-rune.pr.<N>`, is set at build time).
+/// A release build's folders' name: `cheapcode`, or a pull request's build's own
+/// `cheapcode.pr-<N>` (its bundle id, `ai.cheapcode.desktop.pr.<N>`, is set at build time).
 #[cfg(not(target_arch = "wasm32"))]
 fn release_id() -> &'static str {
     static ID: OnceLock<String> = OnceLock::new();
@@ -63,14 +60,12 @@ fn release_id() -> &'static str {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn pr_id() -> String {
-    let pr = option_env!("OPENCODE_RUNE_BUNDLE_ID").and_then(|id| {
-        id.strip_prefix("ai.opencode.desktop.pr.")
-            .or_else(|| id.strip_prefix("anomaly.opencode-rune.pr."))
-    });
+    let pr = option_env!("OPENCODE_RUNE_BUNDLE_ID")
+        .and_then(|id| id.strip_prefix("ai.cheapcode.desktop.pr."));
     match pr {
         Some(n) if !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()) => format!("{APP_ID}.pr-{n}"),
         // Stable and beta are apps of their own beside dev's (`win_install::side_by_side`), each
-        // with its own `userData` as OpenCode Desktop's channels have; dev keeps `rune-opencode`.
+        // with its own folders; dev keeps `cheapcode`.
         _ => match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
             Some(c @ ("stable" | "beta")) => format!("{APP_ID}.{c}"),
             _ => APP_ID.to_owned(),
@@ -119,7 +114,7 @@ pub fn cache() -> Option<PathBuf> { None }
 pub fn logs() -> Option<PathBuf> {
     let app = app()?;
     #[cfg(target_os = "macos")]
-    let logs = app.sibling(&format!("opencode-rune{}", app.id().strip_prefix(APP_ID).unwrap_or_default())).logs().to_owned();
+    let logs = app.sibling(&format!("cheapcode{}", app.id().strip_prefix(APP_ID).unwrap_or_default())).logs().to_owned();
     #[cfg(not(target_os = "macos"))]
     let logs = app.logs().to_owned();
     Some(logs)
@@ -132,15 +127,15 @@ pub fn motion_log() -> Option<PathBuf> {
 }
 
 /// Where the updater downloads a release and keeps its records: the team bundle's caches on
-/// macOS (`ai.opencode.desktop` on stable, `ai.opencode.desktop.dev` on dev, beta its own), the
-/// app's cache folder elsewhere.
+/// macOS (`ai.cheapcode.desktop` on stable, `ai.cheapcode.desktop.dev` on dev, beta its own),
+/// the app's cache folder elsewhere.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn updates() -> Option<PathBuf> {
     let app = app()?;
     #[cfg(target_os = "macos")]
     let cache = {
         let bundle = match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
-            Some("beta") => "anomaly.opencode-rune.beta",
+            Some("beta") => "ai.cheapcode.desktop.beta",
             _ => opencode_feature_updater::mac::TEAM_BUNDLE_ID,
         };
         app.sibling(bundle).cache().join("Updates")
@@ -153,36 +148,21 @@ pub fn updates() -> Option<PathBuf> {
 #[inline]
 pub fn updates() -> Option<PathBuf> { None }
 
-/// OpenCode Desktop's Electron `userData` folders in deterministic channel priority order
-/// (`packages/desktop/src/main/identity.ts:12-31`):
-/// - `stable` release: strictly production (`ai.opencode.desktop`) — never cross-imports beta/dev.
-/// - `beta` release: strictly Beta (`ai.opencode.desktop.beta`).
-/// - `dev` / PR / debug / `RUNE_DIRS_ROOT`: Dev first (`ai.opencode.desktop.dev`), falling back
-///   to production (`ai.opencode.desktop`) only when Dev is confirmed absent (also matches
-///   `perf/launch.bench.ts`, which places its fixture under `config/ai.opencode.desktop`).
+/// OpenCode Desktop's Electron `userData` folders used to seed CheapCode's local profile.
+/// CheapCode is a separate app and never reads OpenCode's data, so there are none.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn official() -> Vec<PathBuf> {
-    let Some(app) = app() else { return Vec::new() };
-    let names: &[&str] = if app.is_rooted() || cfg!(debug_assertions) {
-        &["ai.opencode.desktop.dev", "ai.opencode.desktop"]
-    } else {
-        match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
-            Some("stable") => &["ai.opencode.desktop"],
-            Some("beta") => &["ai.opencode.desktop.beta"],
-            _ => &["ai.opencode.desktop.dev", "ai.opencode.desktop"],
-        }
-    };
-    names.iter().map(|n| app.sibling(n).config().to_owned()).collect()
+    Vec::new()
 }
 #[cfg(target_arch = "wasm32")]
 #[inline]
 pub fn official() -> Vec<PathBuf> { Vec::new() }
 
-/// The browser and office engines' folders (installed versions, profiles, sockets), shared
-/// with every Rune app: beside this app's, so `RUNE_DIRS_ROOT` moves them too.
+/// The browser and office engines' folders (installed versions, profiles, sockets), beside
+/// this app's, so `RUNE_DIRS_ROOT` moves them too and OpenCode's engine folder is never touched.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn engine() -> Option<AppDirs> {
-    Some(app()?.sibling("co.anomaly.opencode"))
+    Some(app()?.sibling("ai.cheapcode.desktop.engine"))
 }
 
 /// The folder the Hex dictation app writes its endpoint file to.

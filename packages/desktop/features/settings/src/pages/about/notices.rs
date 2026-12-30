@@ -166,12 +166,12 @@ fn load_bundled_notices() -> Vec<Section> {
             return parse_notices(&raw);
         }
         let slug = match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
-            Some("stable") => "opencode",
-            Some("dev") => "opencode-dev",
-            Some("beta") => "opencode-rune",
-            _ => "opencode-dev-local",
+            Some("stable") => "cheapcode",
+            Some("dev") => "cheapcode-dev",
+            Some("beta") => "cheapcode-beta",
+            _ => "cheapcode-dev-local",
         };
-        for dir in [slug, "opencode-desktop"] {
+        for dir in [slug, "cheapcode-desktop"] {
             if let Ok(raw) = std::fs::read_to_string(doc_dir.join(dir).join(FILE)) {
                 return parse_notices(&raw);
             }

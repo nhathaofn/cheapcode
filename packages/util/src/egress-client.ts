@@ -43,7 +43,7 @@ function failClosed(reason: string, mode?: EgressMode): RefreshResult {
       mode: selected,
       phase: "failed",
       step: "Server unavailable",
-      error: `${label} is not ready: ${reason}. Start OpenCode or switch to Direct.`,
+      error: `${label} is not ready: ${reason}. Start CheapCode or switch to Direct.`,
       retryable: true,
     },
     false,

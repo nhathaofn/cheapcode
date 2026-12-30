@@ -181,26 +181,26 @@ cmd_publish() {
   local in_dir=${1:?Usage: publish-desktop.sh --publish <in-dir>}
   in_dir=$(posix "$in_dir")
 
-  local mac_arm64_zst="$in_dir/sign-desktop-macos-arm64/opencode-desktop-mac-arm64.tar.zst"
-  local mac_arm64_zip="$in_dir/sign-desktop-macos-arm64/opencode-desktop-mac-arm64.zip"
-  local mac_arm64_dmg="$in_dir/sign-desktop-macos-arm64/opencode-desktop-mac-arm64.dmg"
-  local mac_x64_zst="$in_dir/sign-desktop-macos-x64/opencode-desktop-mac-x64.tar.zst"
-  local mac_x64_zip="$in_dir/sign-desktop-macos-x64/opencode-desktop-mac-x64.zip"
-  local mac_x64_dmg="$in_dir/sign-desktop-macos-x64/opencode-desktop-mac-x64.dmg"
-  local win_x64_zst="$in_dir/sign-desktop-windows-zst-x64/opencode-desktop-win-x64.tar.zst"
-  local win_x64_zip="$in_dir/sign-desktop-windows-zip/opencode-desktop-win-x64.zip"
-  local win_x64_setup="$in_dir/sign-desktop-windows/opencode-desktop-win-x64.exe"
-  local win_arm64_zst="$in_dir/sign-desktop-windows-zst-arm64/opencode-desktop-win-arm64.tar.zst"
-  local win_arm64_zip="$in_dir/sign-desktop-windows-zip/opencode-desktop-win-arm64.zip"
-  local win_arm64_setup="$in_dir/sign-desktop-windows/opencode-desktop-win-arm64.exe"
-  local lin_x64_zst="$in_dir/build-desktop-linux-x64/opencode-desktop-linux-x86_64.tar.zst"
-  local lin_x64_app="$in_dir/build-desktop-linux-x64/opencode-desktop-linux-x86_64.AppImage"
-  local lin_x64_deb="$in_dir/build-desktop-linux-x64/opencode-desktop-linux-amd64.deb"
-  local lin_x64_rpm="$in_dir/build-desktop-linux-x64/opencode-desktop-linux-x86_64.rpm"
-  local lin_arm64_zst="$in_dir/build-desktop-linux-arm64/opencode-desktop-linux-arm64.tar.zst"
-  local lin_arm64_app="$in_dir/build-desktop-linux-arm64/opencode-desktop-linux-arm64.AppImage"
-  local lin_arm64_deb="$in_dir/build-desktop-linux-arm64/opencode-desktop-linux-arm64.deb"
-  local lin_arm64_rpm="$in_dir/build-desktop-linux-arm64/opencode-desktop-linux-aarch64.rpm"
+  local mac_arm64_zst="$in_dir/sign-desktop-macos-arm64/cheapcode-desktop-mac-arm64.tar.zst"
+  local mac_arm64_zip="$in_dir/sign-desktop-macos-arm64/cheapcode-desktop-mac-arm64.zip"
+  local mac_arm64_dmg="$in_dir/sign-desktop-macos-arm64/cheapcode-desktop-mac-arm64.dmg"
+  local mac_x64_zst="$in_dir/sign-desktop-macos-x64/cheapcode-desktop-mac-x64.tar.zst"
+  local mac_x64_zip="$in_dir/sign-desktop-macos-x64/cheapcode-desktop-mac-x64.zip"
+  local mac_x64_dmg="$in_dir/sign-desktop-macos-x64/cheapcode-desktop-mac-x64.dmg"
+  local win_x64_zst="$in_dir/sign-desktop-windows-zst-x64/cheapcode-desktop-win-x64.tar.zst"
+  local win_x64_zip="$in_dir/sign-desktop-windows-zip/cheapcode-desktop-win-x64.zip"
+  local win_x64_setup="$in_dir/sign-desktop-windows/cheapcode-desktop-win-x64.exe"
+  local win_arm64_zst="$in_dir/sign-desktop-windows-zst-arm64/cheapcode-desktop-win-arm64.tar.zst"
+  local win_arm64_zip="$in_dir/sign-desktop-windows-zip/cheapcode-desktop-win-arm64.zip"
+  local win_arm64_setup="$in_dir/sign-desktop-windows/cheapcode-desktop-win-arm64.exe"
+  local lin_x64_zst="$in_dir/build-desktop-linux-x64/cheapcode-desktop-linux-x86_64.tar.zst"
+  local lin_x64_app="$in_dir/build-desktop-linux-x64/cheapcode-desktop-linux-x86_64.AppImage"
+  local lin_x64_deb="$in_dir/build-desktop-linux-x64/cheapcode-desktop-linux-amd64.deb"
+  local lin_x64_rpm="$in_dir/build-desktop-linux-x64/cheapcode-desktop-linux-x86_64.rpm"
+  local lin_arm64_zst="$in_dir/build-desktop-linux-arm64/cheapcode-desktop-linux-arm64.tar.zst"
+  local lin_arm64_app="$in_dir/build-desktop-linux-arm64/cheapcode-desktop-linux-arm64.AppImage"
+  local lin_arm64_deb="$in_dir/build-desktop-linux-arm64/cheapcode-desktop-linux-arm64.deb"
+  local lin_arm64_rpm="$in_dir/build-desktop-linux-arm64/cheapcode-desktop-linux-aarch64.rpm"
 
   local -a all_files=(
     "$mac_arm64_zst" "$mac_arm64_zip" "$mac_arm64_dmg"
@@ -353,46 +353,46 @@ NODE_EOF
     def t($name): $f[$name] // error("missing uploaded file " + $name);
     def tz($key; $name): t($name) + (if ($p[$key] // [] | length) > 0 then {patches: $p[$key]} else {} end);
     {
-      "macos-arm64-zst": tz("macos-arm64-zst"; "opencode-desktop-mac-arm64.tar.zst"),
-      "macos-arm64": t("opencode-desktop-mac-arm64.zip"),
-      "macos-arm64-dmg": t("opencode-desktop-mac-arm64.dmg"),
-      "macos-x64-zst": tz("macos-x64-zst"; "opencode-desktop-mac-x64.tar.zst"),
-      "macos-x64": t("opencode-desktop-mac-x64.zip"),
-      "macos-x64-dmg": t("opencode-desktop-mac-x64.dmg"),
-      "windows-x64-zst": tz("windows-x64-zst"; "opencode-desktop-win-x64.tar.zst"),
-      "windows-x64": t("opencode-desktop-win-x64.zip"),
-      "windows-x64-setup": t("opencode-desktop-win-x64.exe"),
-      "windows-arm64-zst": tz("windows-arm64-zst"; "opencode-desktop-win-arm64.tar.zst"),
-      "windows-arm64": t("opencode-desktop-win-arm64.zip"),
-      "windows-arm64-setup": t("opencode-desktop-win-arm64.exe"),
-      "linux-x64-zst": tz("linux-x64-zst"; "opencode-desktop-linux-x86_64.tar.zst"),
-      "linux-x64-appimage": t("opencode-desktop-linux-x86_64.AppImage"),
-      "linux-x64-deb": t("opencode-desktop-linux-amd64.deb"),
-      "linux-x64-rpm": t("opencode-desktop-linux-x86_64.rpm"),
-      "linux-arm64-zst": tz("linux-arm64-zst"; "opencode-desktop-linux-arm64.tar.zst"),
-      "linux-arm64-appimage": t("opencode-desktop-linux-arm64.AppImage"),
-      "linux-arm64-deb": t("opencode-desktop-linux-arm64.deb"),
-      "linux-arm64-rpm": t("opencode-desktop-linux-aarch64.rpm")
+      "macos-arm64-zst": tz("macos-arm64-zst"; "cheapcode-desktop-mac-arm64.tar.zst"),
+      "macos-arm64": t("cheapcode-desktop-mac-arm64.zip"),
+      "macos-arm64-dmg": t("cheapcode-desktop-mac-arm64.dmg"),
+      "macos-x64-zst": tz("macos-x64-zst"; "cheapcode-desktop-mac-x64.tar.zst"),
+      "macos-x64": t("cheapcode-desktop-mac-x64.zip"),
+      "macos-x64-dmg": t("cheapcode-desktop-mac-x64.dmg"),
+      "windows-x64-zst": tz("windows-x64-zst"; "cheapcode-desktop-win-x64.tar.zst"),
+      "windows-x64": t("cheapcode-desktop-win-x64.zip"),
+      "windows-x64-setup": t("cheapcode-desktop-win-x64.exe"),
+      "windows-arm64-zst": tz("windows-arm64-zst"; "cheapcode-desktop-win-arm64.tar.zst"),
+      "windows-arm64": t("cheapcode-desktop-win-arm64.zip"),
+      "windows-arm64-setup": t("cheapcode-desktop-win-arm64.exe"),
+      "linux-x64-zst": tz("linux-x64-zst"; "cheapcode-desktop-linux-x86_64.tar.zst"),
+      "linux-x64-appimage": t("cheapcode-desktop-linux-x86_64.AppImage"),
+      "linux-x64-deb": t("cheapcode-desktop-linux-amd64.deb"),
+      "linux-x64-rpm": t("cheapcode-desktop-linux-x86_64.rpm"),
+      "linux-arm64-zst": tz("linux-arm64-zst"; "cheapcode-desktop-linux-arm64.tar.zst"),
+      "linux-arm64-appimage": t("cheapcode-desktop-linux-arm64.AppImage"),
+      "linux-arm64-deb": t("cheapcode-desktop-linux-arm64.deb"),
+      "linux-arm64-rpm": t("cheapcode-desktop-linux-aarch64.rpm")
     }
   ' > "$work/targets.json"
   jq -n --slurpfile fa "$work/uploaded.json" '
     ($fa[0]) as $f | $f + {
-      "macos-arm64-dmg": $f["opencode-desktop-mac-arm64.dmg"],
-      "macos-x64-dmg": $f["opencode-desktop-mac-x64.dmg"],
-      "windows-x64-setup": $f["opencode-desktop-win-x64.exe"],
-      "windows-arm64-setup": $f["opencode-desktop-win-arm64.exe"],
-      "linux-x64-appimage": $f["opencode-desktop-linux-x86_64.AppImage"],
-      "linux-x86_64-appimage": $f["opencode-desktop-linux-x86_64.AppImage"],
-      "linux-x64-deb": $f["opencode-desktop-linux-amd64.deb"],
-      "linux-x86_64-deb": $f["opencode-desktop-linux-amd64.deb"],
-      "linux-x64-rpm": $f["opencode-desktop-linux-x86_64.rpm"],
-      "linux-x86_64-rpm": $f["opencode-desktop-linux-x86_64.rpm"],
-      "linux-arm64-appimage": $f["opencode-desktop-linux-arm64.AppImage"],
-      "linux-aarch64-appimage": $f["opencode-desktop-linux-arm64.AppImage"],
-      "linux-arm64-deb": $f["opencode-desktop-linux-arm64.deb"],
-      "linux-aarch64-deb": $f["opencode-desktop-linux-arm64.deb"],
-      "linux-arm64-rpm": $f["opencode-desktop-linux-aarch64.rpm"],
-      "linux-aarch64-rpm": $f["opencode-desktop-linux-aarch64.rpm"]
+      "macos-arm64-dmg": $f["cheapcode-desktop-mac-arm64.dmg"],
+      "macos-x64-dmg": $f["cheapcode-desktop-mac-x64.dmg"],
+      "windows-x64-setup": $f["cheapcode-desktop-win-x64.exe"],
+      "windows-arm64-setup": $f["cheapcode-desktop-win-arm64.exe"],
+      "linux-x64-appimage": $f["cheapcode-desktop-linux-x86_64.AppImage"],
+      "linux-x86_64-appimage": $f["cheapcode-desktop-linux-x86_64.AppImage"],
+      "linux-x64-deb": $f["cheapcode-desktop-linux-amd64.deb"],
+      "linux-x86_64-deb": $f["cheapcode-desktop-linux-amd64.deb"],
+      "linux-x64-rpm": $f["cheapcode-desktop-linux-x86_64.rpm"],
+      "linux-x86_64-rpm": $f["cheapcode-desktop-linux-x86_64.rpm"],
+      "linux-arm64-appimage": $f["cheapcode-desktop-linux-arm64.AppImage"],
+      "linux-aarch64-appimage": $f["cheapcode-desktop-linux-arm64.AppImage"],
+      "linux-arm64-deb": $f["cheapcode-desktop-linux-arm64.deb"],
+      "linux-aarch64-deb": $f["cheapcode-desktop-linux-arm64.deb"],
+      "linux-arm64-rpm": $f["cheapcode-desktop-linux-aarch64.rpm"],
+      "linux-aarch64-rpm": $f["cheapcode-desktop-linux-aarch64.rpm"]
     }
   ' > "$work/files.json"
 

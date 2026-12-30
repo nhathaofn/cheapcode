@@ -5,47 +5,34 @@ bin=$(realpath "${1:?usage: package-linux.sh binary output-directory}")
 mkdir -p "${2:?missing output directory}"
 out=$(realpath "$2")
 version=${OPENCODE_RUNE_VERSION:?}
-expected="opencode-rune $version (${OPENCODE_RUNE_BUILD_CHANNEL:?})"
+expected="cheapcode $version (${OPENCODE_RUNE_BUILD_CHANNEL:?})"
 [[ $("$bin" --version) == "$expected" ]] || { echo "Expected $expected" >&2; exit 1; }
-
-# Match official OpenCode channel identities, icons, and window classes
-# (packages/desktop/src/main/identity.ts; apps/desktop/src/workspace/lifecycle/launch/boot.rs).
+# Match CheapCode's own channel identities, icons, and window classes. CheapCode is a separate
+# app and never adopts, replaces or obsoletes an installed OpenCode.
 case $OPENCODE_RUNE_BUILD_CHANNEL in
   stable)
-    app_name=${OPENCODE_RUNE_APP_NAME:-OpenCode}
-    wm_class=${OPENCODE_RUNE_BUNDLE_ID:-ai.opencode.desktop}
+    app_name=${OPENCODE_RUNE_APP_NAME:-CheapCode}
+    wm_class=${OPENCODE_RUNE_BUNDLE_ID:-ai.cheapcode.desktop}
     icon_assets=$(dirname "$0")/../assets/icon-prod
-    slug=opencode
-    deb_replaces=$'Replaces: opencode\n'
-    compat_relaunch_dir=opt/OpenCode
-    compat_relaunch_link=opt/OpenCode/ai.opencode
+    slug=cheapcode
     ;;
   dev)
-    app_name=${OPENCODE_RUNE_APP_NAME:-OpenCode Dev}
-    wm_class=${OPENCODE_RUNE_BUNDLE_ID:-ai.opencode.desktop.dev}
+    app_name=${OPENCODE_RUNE_APP_NAME:-CheapCode Dev}
+    wm_class=${OPENCODE_RUNE_BUNDLE_ID:-ai.cheapcode.desktop.dev}
     icon_assets=$(dirname "$0")/../assets/icon-dev
-    slug=opencode-dev
-    deb_replaces=$'Replaces: opencode-dev\n'
-    compat_relaunch_dir="opt/OpenCode Dev"
-    compat_relaunch_link="opt/OpenCode Dev/ai.opencode.desktop.dev"
+    slug=cheapcode-dev
     ;;
   beta)
-    app_name=${OPENCODE_RUNE_APP_NAME:-OpenCode (Rune) Beta}
-    wm_class=${OPENCODE_RUNE_BUNDLE_ID:-opencode-rune}
+    app_name=${OPENCODE_RUNE_APP_NAME:-CheapCode (Rune) Beta}
+    wm_class=${OPENCODE_RUNE_BUNDLE_ID:-ai.cheapcode.desktop.beta}
     icon_assets=$(dirname "$0")/../assets/icon
-    slug=opencode-rune
-    deb_replaces=
-    compat_relaunch_dir=
-    compat_relaunch_link=
+    slug=cheapcode-beta
     ;;
   *)
-    app_name=${OPENCODE_RUNE_APP_NAME:-OpenCode Dev}
-    wm_class=${OPENCODE_RUNE_BUNDLE_ID:-ai.opencode.desktop.local}
+    app_name=${OPENCODE_RUNE_APP_NAME:-CheapCode Dev}
+    wm_class=${OPENCODE_RUNE_BUNDLE_ID:-ai.cheapcode.desktop.local}
     icon_assets=$(dirname "$0")/../assets/icon-dev
-    slug=opencode-dev-local
-    deb_replaces=
-    compat_relaunch_dir=
-    compat_relaunch_link=
+    slug=cheapcode-dev-local
     ;;
 esac
 
@@ -55,7 +42,7 @@ case $machine in
   aarch64) arch=arm64 deb_arch=arm64 runtime_asset_id=326011362 runtime_sha=00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444 ;;
   *) echo "Unsupported machine: $machine" >&2; exit 1 ;;
 esac
-stem="$out/OpenCode-Rune-$version-linux-$arch"
+stem="$out/CheapCode-$version-linux-$arch"
 work=$(mktemp -d "$out/.package.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 script_dir=$(cd "$(dirname "$0")" && pwd)
@@ -74,9 +61,9 @@ doc=share/doc/$slug
 scheme=${OPENCODE_RUNE_URL_SCHEME:-}
 if [[ -z $scheme ]]; then
   case $OPENCODE_RUNE_BUILD_CHANNEL in
-    stable|dev) scheme=opencode ;;
-    beta) scheme=opencode-rune-beta ;;
-    *) scheme=opencode-local ;;
+    stable|dev) scheme=cheapcode ;;
+    beta) scheme=cheapcode-beta ;;
+    *) scheme=cheapcode-local ;;
   esac
 fi
 scheme=${scheme,,}
@@ -218,19 +205,19 @@ install -Dm644 "$repo_root/THIRD_PARTY_NOTICES.md" "$root/usr/$doc/THIRD_PARTY_N
 # Ubuntu 24.04+ restricts unprivileged user namespaces (`kernel.apparmor_restrict_unprivileged_userns=1`).
 # Ship an AppArmor 4.0 profile (loaded in postinst only when apparmor_parser supports abi/4.0,
 # matching official Electron's .deb template) so Chromium's Linux sandbox works without --no-sandbox.
-# Each package ships its own copy under /usr/share/$slug (no file shared between the two), and both
-# install the same profile to the same /etc/apparmor.d file: the last package removed takes it away.
+# Each channel packages its own copy under /usr/share/$slug and installs the same profile to the
+# same /etc/apparmor.d file: the last CheapCode package removed takes it away.
 apparmor_src=share/$slug/apparmor-profile
 mkdir -p "$root/usr/share/$slug"
 cat > "$root/usr/$apparmor_src" <<EOF
 abi <abi/4.0>,
 include <tunables/global>
 
-profile opencode-rune-browser-engine "@{HOME}/.local/state/co.anomaly.opencode/browser-engine/[0-9]*/OpenCode Browser Engine/opencode-browser-engine{,-helper}" flags=(unconfined) {
+profile cheapcode-browser-engine "@{HOME}/.local/state/ai.cheapcode.desktop.engine/browser-engine/[0-9]*/OpenCode Browser Engine/opencode-browser-engine{,-helper}" flags=(unconfined) {
   userns,
 
   # Site-specific additions and overrides. See local/README for details.
-  include if exists <local/opencode-rune-browser-engine>
+  include if exists <local/cheapcode-browser-engine>
 }
 EOF
 chmod 0644 "$root/usr/$apparmor_src"
@@ -249,42 +236,6 @@ Terminal=false
 MimeType=x-scheme-handler/$scheme;
 EOF
 chmod 0644 "$root/usr/$desktop"
-# Electron's stable launcher was `opencode-desktop.desktop`: pins that name it keep working. Hidden,
-# without the scheme, and without StartupWMClass so the menu shows one OpenCode, only the visible
-# file claims links, and desktops (notably GNOME <= 42) bind windows to `$desktop`.
-compat_desktop=share/applications/opencode-desktop.desktop
-compat_rpm_install=""
-compat_rpm_files=""
-if [[ $OPENCODE_RUNE_BUILD_CHANNEL == stable ]]; then
-  cat > "$root/usr/$compat_desktop" <<EOF
-[Desktop Entry]
-Type=Application
-Name=$app_name
-Exec=/usr/bin/$slug %u
-Icon=$slug
-Categories=Development;
-Terminal=false
-NoDisplay=true
-EOF
-  chmod 0644 "$root/usr/$compat_desktop"
-  compat_rpm_files="/usr/$compat_desktop"
-fi
-if [[ -n $compat_relaunch_link ]]; then
-  # Electron's DebUpdater/RpmUpdater calls electron.app.relaunch() after dpkg/rpm upgrades package
-  # `opencode` (`/opt/OpenCode/ai.opencode`) or `opencode-dev`
-  # (`/opt/OpenCode Dev/ai.opencode.desktop.dev`). Ship a relative compat symlink to
-  # `/usr/bin/$slug` so relaunch succeeds instead of ENOENT; `/proc/self/exe` canonicalizes
-  # through the symlink to `/usr/bin/$slug`, preserving Deb/Rpm install detection.
-  install -d -m 0755 "$root/opt" "$root/$compat_relaunch_dir"
-  ln -s "../../usr/bin/$slug" "$root/$compat_relaunch_link"
-  compat_rpm_install="cp -a \"$root/opt\" \"%{buildroot}/\""
-  relaunch_rpm_files=$(printf '%%dir "/%s"\n"/%s"' "$compat_relaunch_dir" "$compat_relaunch_link")
-  if [[ -n $compat_rpm_files ]]; then
-    compat_rpm_files="$compat_rpm_files"$'\n'"$relaunch_rpm_files"
-  else
-    compat_rpm_files="$relaunch_rpm_files"
-  fi
-fi
 # Normalize directory modes under $root/usr so a restrictive umask (e.g. 0077) cannot leak 0700 dirs.
 find "$root/usr" -type d -exec chmod 0755 {} +
 
@@ -293,7 +244,7 @@ find "$root/usr" -type d -exec chmod 0755 {} +
 # REST API asset endpoint (curl's built-in --retry ignores non-standard status codes like HTTP 618).
 fetch_appimage_runtime() {
   local dest=$1
-  local cache_file=${OPENCODE_RUNE_APPIMAGE_RUNTIME:-"${XDG_CACHE_HOME:-$HOME/.cache}/opencode-rune/appimage-runtime/20251108/runtime-$machine"}
+  local cache_file=${OPENCODE_RUNE_APPIMAGE_RUNTIME:-"${XDG_CACHE_HOME:-$HOME/.cache}/cheapcode/appimage-runtime/20251108/runtime-$machine"}
   if [[ -f "$cache_file" ]] && echo "$runtime_sha  $cache_file" | sha256sum --check --status 2>/dev/null; then
     cp "$cache_file" "$dest"
     return 0
@@ -312,7 +263,7 @@ fetch_appimage_runtime() {
       rm -f "$tmp" "$err_file"
       set +e
       http_info=$(curl --silent --show-error --location --max-time 60 \
-        --user-agent "opencode-rune-package-linux" "$@" \
+        --user-agent "cheapcode-package-linux" "$@" \
         --write-out '%{http_code} %{url_effective}' -o "$tmp" "$url" 2>"$err_file")
       rc=$?
       set -e
@@ -355,14 +306,6 @@ fetch_appimage_runtime() {
 
 fetch_appimage_runtime "$work/runtime"
 echo "$runtime_sha  $work/runtime" | sha256sum --check --status
-# Legacy opencode-rune AppImage zsync embed, opt-in via OPENCODE_RUNE_APPIMAGE_ZSYNC=1 so
-# unified opencode.ai/update builds do not embed anomalyco/opencode-rune GitHub Release zsync URLs.
-appimage_update_info=""
-if [[ $OPENCODE_RUNE_BUILD_CHANNEL == dev && ${OPENCODE_RUNE_APPIMAGE_ZSYNC:-0} == 1 ]]; then
-  command -v python3 >/dev/null 2>&1 || { echo "package-linux: python3 not found" >&2; exit 1; }
-  appimage_update_info="gh-releases-zsync|anomalyco|opencode-rune|latest|OpenCode-Rune-*-linux-$arch.AppImage.zsync"
-  python3 "$script_dir/make-zsync.py" embed-update-info "$work/runtime" "$appimage_update_info"
-fi
 mkdir "$work/AppDir"
 cp -al "$root/usr" "$work/AppDir/"
 # Break the hardlink from $root/usr/$desktop so AppImage keeps a relative Exec while .deb/.rpm keep /usr/bin/$slug.
@@ -406,19 +349,6 @@ mksquashfs "$work/AppDir" "$work/app.squashfs" -root-owned -noappend -sort "$wor
 cat "$work/runtime" "$work/app.squashfs" > "$stem.AppImage"
 chmod +x "$stem.AppImage"
 [[ $(cd "$work" && "$stem.AppImage" --appimage-extract-and-run --version) == "$expected" ]]
-if [[ -n $appimage_update_info ]]; then
-  [[ $("$stem.AppImage" --appimage-updateinformation) == "$appimage_update_info" ]]
-  if command -v zsyncmake >/dev/null 2>&1; then
-    zsyncmake -u "$(basename "$stem").AppImage" -o "$stem.AppImage.zsync" "$stem.AppImage"
-  else
-    python3 "$script_dir/make-zsync.py" generate \
-      --url "$(basename "$stem").AppImage" \
-      --output "$stem.AppImage.zsync" \
-      "$stem.AppImage"
-  fi
-  python3 "$script_dir/make-zsync.py" verify "$stem.AppImage" "$stem.AppImage.zsync"
-fi
-
 # Deterministic .tar.zst preserving the $root/usr tree (bin/$slug, share/$slug/opencode-cli,
 # share/$slug/i18n, share/applications/..., share/icons/hicolor/...) for unpacked installs and ocpatch-v1 binary
 # deltas. Uses strict POSIX ustar + zstd -19 (8 MiB window) matching crates/tar-zst.
@@ -448,11 +378,6 @@ fi
 # deb and rpm versions can't carry '-': 0.0.0-dev-484 is 0.0.0~dev.484, 0.0.0-pr-12-3 is 0.0.0~pr.12.3.
 pkg_version=${version/-/\~}
 pkg_version=${pkg_version//-/.}
-rpm_obsoletes=
-case $OPENCODE_RUNE_BUILD_CHANNEL in
-  stable) rpm_obsoletes=$'Obsoletes: opencode < '$pkg_version$'\n' ;;
-  dev) rpm_obsoletes=$'Obsoletes: opencode-dev < '$pkg_version$'\n' ;;
-esac
 mkdir -p "$work/rpm"
 cat > "$work/app.spec" <<EOF
 %global __provides_exclude_from ^/usr/lib/$slug/.*$
@@ -461,7 +386,7 @@ Version: $pkg_version
 Release: 1
 Summary: $app_name desktop client
 License: MIT
-${rpm_obsoletes}Requires: libxkbcommon.so.0()(64bit), libfontconfig.so.1()(64bit), libasound.so.2()(64bit), libnss3.so()(64bit), libnspr4.so()(64bit), libatk-1.0.so.0()(64bit), libatk-bridge-2.0.so.0()(64bit), libcups.so.2()(64bit), libdrm.so.2()(64bit), libdbus-1.so.3()(64bit), libXcomposite.so.1()(64bit), libXdamage.so.1()(64bit), libXfixes.so.3()(64bit), libXrandr.so.2()(64bit), libgbm.so.1()(64bit), libpango-1.0.so.0()(64bit), libcairo.so.2()(64bit)
+Requires: libxkbcommon.so.0()(64bit), libfontconfig.so.1()(64bit), libasound.so.2()(64bit), libnss3.so()(64bit), libnspr4.so()(64bit), libatk-1.0.so.0()(64bit), libatk-bridge-2.0.so.0()(64bit), libcups.so.2()(64bit), libdrm.so.2()(64bit), libdbus-1.so.3()(64bit), libXcomposite.so.1()(64bit), libXdamage.so.1()(64bit), libXfixes.so.3()(64bit), libXrandr.so.2()(64bit), libgbm.so.1()(64bit), libpango-1.0.so.0()(64bit), libcairo.so.2()(64bit)
 
 %description
 $app_name native desktop client.
@@ -469,13 +394,11 @@ $app_name native desktop client.
 %install
 mkdir -p "%{buildroot}"
 cp -a "$root/usr" "%{buildroot}/"
-$compat_rpm_install
 
 %files
 /usr/bin/$slug
 $icon_rpm_files
 /usr/$desktop
-$compat_rpm_files
 /usr/$doc/LICENSE
 /usr/$doc/THIRD_PARTY_NOTICES.md
 /usr/$apparmor_src
@@ -485,9 +408,9 @@ $i18n_rpm_files
 %post
 if command -v apparmor_status >/dev/null 2>&1 && apparmor_status --enabled >/dev/null 2>&1; then
   if command -v apparmor_parser >/dev/null 2>&1 && apparmor_parser --skip-kernel-load --debug /usr/$apparmor_src >/dev/null 2>&1; then
-    install -Dm644 /usr/$apparmor_src /etc/apparmor.d/opencode-rune-browser-engine || true
+    install -Dm644 /usr/$apparmor_src /etc/apparmor.d/cheapcode-browser-engine || true
     if ! { [ -x /usr/bin/ischroot ] && /usr/bin/ischroot; }; then
-      apparmor_parser --replace --write-cache --skip-read-cache /etc/apparmor.d/opencode-rune-browser-engine || true
+      apparmor_parser --replace --write-cache --skip-read-cache /etc/apparmor.d/cheapcode-browser-engine || true
     fi
   fi
 fi
@@ -512,29 +435,13 @@ if [ -d /usr/share/icons/hicolor ]; then
     gtk4-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
   fi
 fi
-if [ "\$1" = "0" ] && [ -f /etc/apparmor.d/opencode-rune-browser-engine ] && [ ! -f /usr/share/opencode/apparmor-profile ] && [ ! -f /usr/share/opencode-dev/apparmor-profile ] && [ ! -f /usr/share/opencode-rune/apparmor-profile ]; then
+if [ "\$1" = "0" ] && [ -f /etc/apparmor.d/cheapcode-browser-engine ] && [ ! -f /usr/share/cheapcode/apparmor-profile ] && [ ! -f /usr/share/cheapcode-dev/apparmor-profile ] && [ ! -f /usr/share/cheapcode-beta/apparmor-profile ] && [ ! -f /usr/share/cheapcode-dev-local/apparmor-profile ]; then
   if command -v apparmor_parser >/dev/null 2>&1 && ! { [ -x /usr/bin/ischroot ] && /usr/bin/ischroot; }; then
-    apparmor_parser --remove /etc/apparmor.d/opencode-rune-browser-engine >/dev/null 2>&1 || true
+    apparmor_parser --remove /etc/apparmor.d/cheapcode-browser-engine >/dev/null 2>&1 || true
   fi
-  rm -f /etc/apparmor.d/opencode-rune-browser-engine
+  rm -f /etc/apparmor.d/cheapcode-browser-engine
 fi
 EOF
-# The same for an opencode-rune package from before the shared profile: its %postun removes the file.
-if [[ $OPENCODE_RUNE_BUILD_CHANNEL == stable || $OPENCODE_RUNE_BUILD_CHANNEL == dev ]]; then
-  cat >> "$work/app.spec" <<EOF
-
-%triggerpostun -- opencode-rune
-if [ -f /usr/share/$slug/apparmor-profile ] && command -v apparmor_status >/dev/null 2>&1 && apparmor_status --enabled >/dev/null 2>&1; then
-  if command -v apparmor_parser >/dev/null 2>&1 && apparmor_parser --skip-kernel-load --debug /usr/share/$slug/apparmor-profile >/dev/null 2>&1; then
-    install -Dm644 /usr/share/$slug/apparmor-profile /etc/apparmor.d/opencode-rune-browser-engine || true
-    if ! { [ -x /usr/bin/ischroot ] && /usr/bin/ischroot; }; then
-      apparmor_parser --replace --write-cache --skip-read-cache /etc/apparmor.d/opencode-rune-browser-engine || true
-    fi
-  fi
-fi
-exit 0
-EOF
-fi
 # Keep __strip a no-op: opencode-cli is a Bun single-file executable whose payload sits at EOF.
 # Use multi-threaded zstd level 19 payload (RPM 4.14+: Fedora 31+, RHEL 8+, openSUSE, Ubuntu 20.04+).
 rpmbuild -bb --define "_topdir $work/rpm" --define 'debug_package %{nil}' --define '__strip /bin/true' --define "_binary_payload w${zstd_level}T0.zstdio" "$work/app.spec"
@@ -544,14 +451,6 @@ rpm -qp --list "$stem.rpm" | grep -Fx "/usr/bin/$slug"
 for size in 16 22 24 32 48 64 128 256 512; do
   rpm -qp --list "$stem.rpm" | grep -Fx "/usr/$icon_dir/${size}x${size}/apps/$slug.png"
 done
-if [[ $OPENCODE_RUNE_BUILD_CHANNEL == stable ]]; then
-  rpm -qp --list "$stem.rpm" | grep -Fx "/usr/$compat_desktop"
-fi
-if [[ -n $compat_relaunch_link ]]; then
-  rpm -qp --list "$stem.rpm" | grep -Fx "/$compat_relaunch_link"
-  rpm_verbose=$(rpm -qplv "$stem.rpm")
-  grep -Fq "/$compat_relaunch_link -> ../../usr/bin/$slug" <<< "$rpm_verbose"
-fi
 if (( i18n_staged )); then
   rpm_listing=$(rpm -qp --list "$stem.rpm")
   grep -Fxq "/usr/share/$slug/i18n/$i18n_sample_txt" <<< "$rpm_listing"
@@ -563,17 +462,16 @@ Package: $slug
 Version: $pkg_version
 Architecture: $deb_arch
 Maintainer: Anomaly <support@opencode.ai>
-${deb_replaces}Depends: libc6, libgcc-s1, libstdc++6, libasound2t64 | libasound2, libfontconfig1, libxkbcommon0, libwayland-client0, libx11-6, libnss3, libnspr4, libatk1.0-0t64 | libatk1.0-0, libatk-bridge2.0-0t64 | libatk-bridge2.0-0, libcups2t64 | libcups2, libdrm2, libdbus-1-3, libxcomposite1, libxdamage1, libxfixes3, libxrandr2, libgbm1, libpango-1.0-0, libcairo2
+Depends: libc6, libgcc-s1, libstdc++6, libasound2t64 | libasound2, libfontconfig1, libxkbcommon0, libwayland-client0, libx11-6, libnss3, libnspr4, libatk1.0-0t64 | libatk1.0-0, libatk-bridge2.0-0t64 | libatk-bridge2.0-0, libcups2t64 | libcups2, libdrm2, libdbus-1-3, libxcomposite1, libxdamage1, libxfixes3, libxrandr2, libgbm1, libpango-1.0-0, libcairo2
 Description: $app_name native desktop client
 EOF
 cat > "$root/DEBIAN/postinst" <<'EOF'
 #!/bin/sh
 set -e
-# `triggered` (stable/dev, see DEBIAN/triggers) puts the profile back after an older opencode-rune's
-# postrm removed the shared /etc file.
+# Install or refresh the AppArmor profile on configure.
 if [ "${1:-}" = "configure" ] || [ "${1:-}" = "triggered" ]; then
   SRC=/usr/share/@SLUG@/apparmor-profile
-  DST=/etc/apparmor.d/opencode-rune-browser-engine
+  DST=/etc/apparmor.d/cheapcode-browser-engine
   if [ -f "$SRC" ] && command -v apparmor_status >/dev/null 2>&1 && apparmor_status --enabled >/dev/null 2>&1; then
     if command -v apparmor_parser >/dev/null 2>&1 && apparmor_parser --skip-kernel-load --debug "$SRC" >/dev/null 2>&1; then
       install -Dm644 "$SRC" "$DST"
@@ -596,18 +494,12 @@ if [ "${1:-}" = "configure" ]; then
   fi
 fi
 EOF
-# An opencode-rune from before the two shared the profile removes it in its postrm; this package is
-# told of that change in its folder and restores the file.
-if [[ $OPENCODE_RUNE_BUILD_CHANNEL == stable || $OPENCODE_RUNE_BUILD_CHANNEL == dev ]]; then
-  echo "interest-noawait /usr/share/opencode-rune" > "$root/DEBIAN/triggers"
-  chmod 0644 "$root/DEBIAN/triggers"
-fi
 cat > "$root/DEBIAN/postrm" <<'EOF'
 #!/bin/sh
 set -e
 if [ "${1:-}" = "remove" ] || [ "${1:-}" = "purge" ]; then
-  DST=/etc/apparmor.d/opencode-rune-browser-engine
-  if [ -f "$DST" ] && [ ! -f /usr/share/opencode/apparmor-profile ] && [ ! -f /usr/share/opencode-dev/apparmor-profile ] && [ ! -f /usr/share/opencode-rune/apparmor-profile ]; then
+  DST=/etc/apparmor.d/cheapcode-browser-engine
+  if [ -f "$DST" ] && [ ! -f /usr/share/cheapcode/apparmor-profile ] && [ ! -f /usr/share/cheapcode-dev/apparmor-profile ] && [ ! -f /usr/share/cheapcode-beta/apparmor-profile ] && [ ! -f /usr/share/cheapcode-dev-local/apparmor-profile ]; then
     if command -v apparmor_parser >/dev/null 2>&1 && ! { [ -x /usr/bin/ischroot ] && /usr/bin/ischroot; }; then
       apparmor_parser --remove "$DST" >/dev/null 2>&1 || true
     fi
@@ -650,17 +542,6 @@ grep -Fxq "MimeType=x-scheme-handler/$scheme;" "$work/installed/usr/$desktop"
 for size in 16 22 24 32 48 64 128 256 512; do
   [[ -f "$work/installed/usr/$icon_dir/${size}x${size}/apps/$slug.png" ]]
 done
-if [[ $OPENCODE_RUNE_BUILD_CHANNEL == stable ]]; then
-  grep -Fxq "NoDisplay=true" "$work/installed/usr/$compat_desktop"
-  if grep -q "^MimeType=" "$work/installed/usr/$compat_desktop"; then echo "The hidden desktop file must not claim the scheme" >&2; exit 1; fi
-  if grep -q "^StartupWMClass=" "$work/installed/usr/$compat_desktop"; then echo "The hidden desktop file must not claim StartupWMClass" >&2; exit 1; fi
-  grep -Fxq "Exec=/usr/bin/$slug %u" "$work/installed/usr/$compat_desktop"
-fi
-if [[ -n $compat_relaunch_link ]]; then
-  [[ -L "$work/installed/$compat_relaunch_link" ]]
-  [[ $(readlink "$work/installed/$compat_relaunch_link") == "../../usr/bin/$slug" ]]
-  [[ $("$work/installed/$compat_relaunch_link" --version) == "$expected" ]]
-fi
 if (( i18n_staged )); then
   [[ -f "$work/installed/usr/share/$slug/i18n/$i18n_sample_txt" ]]
   [[ -f "$work/installed/usr/share/$slug/i18n/$i18n_sample_spans" ]]

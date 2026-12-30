@@ -562,7 +562,7 @@ fn local_option_dirs() -> Vec<PathBuf> {
     }
     let home = crate::dirs::home();
     if !home.is_empty() {
-        push_last(PathBuf::from(&home).join(".config").join("opencode"));
+        push_last(PathBuf::from(&home).join(".config").join("cheapcode"));
     }
     if let Some(cfg) = crate::dirs::config() {
         push_last(cfg);

@@ -445,8 +445,8 @@ describe("SessionModelRequest project header fallback", () => {
         path.join(global.data, "scratch", "note.md"),
         path.join(global.data, "repos", "some-repo", "README.md"),
         path.join(global.config, "skills", "my-skill", "SKILL.md"),
-        "~/.local/share/opencode/scratch/tilde-note.md",
-        "~/.config/opencode/skills/tilde-skill/SKILL.md",
+        "~/.local/share/cheapcode/scratch/tilde-note.md",
+        "~/.config/cheapcode/skills/tilde-skill/SKILL.md",
         path.join(global.cache, "models.json"),
         path.join(global.state, "kv.json"),
         path.join(global.tmp, "temp.txt"),
@@ -630,7 +630,7 @@ describe("SessionModelRequest project header fallback", () => {
   )
 
   it.effect(
-    "resolves remote workspace repos (remote -> .git/opencode -> root commit) and stays no-op when already resolved",
+    "resolves remote workspace repos (remote -> .git/cheapcode -> root commit) and stays no-op when already resolved",
     () =>
       Effect.gen(function* () {
         const workspaceID = Workspace.ID.make("wrk_remote_all")
@@ -659,7 +659,7 @@ describe("SessionModelRequest project header fallback", () => {
             return { stdout: "", exitCode: 128 }
           },
           {
-            "/workspace/with-cached/.git/opencode": `${cachedProjectID}\n`,
+            "/workspace/with-cached/.git/cheapcode": `${cachedProjectID}\n`,
           },
         )
 
@@ -691,7 +691,7 @@ describe("SessionModelRequest project header fallback", () => {
         ).toBe(expectedRemote)
         expect(remote.spawns.length).toBe(spawnsAfterRemote)
 
-        // 2. Cached `<commonDir>/opencode` takes precedence over root commit
+        // 2. Cached `<commonDir>/cheapcode` takes precedence over root commit
         expect(
           yield* projectHeader(requests, makeSession(root, sessionProjectID, "ses_r2"), [
             Message.user("edit cached repo"),
@@ -699,7 +699,7 @@ describe("SessionModelRequest project header fallback", () => {
           ]),
         ).toBe(cachedProjectID)
 
-        // 3. Root commit fallback when neither remote nor `<commonDir>/opencode` exists
+        // 3. Root commit fallback when neither remote nor `<commonDir>/cheapcode` exists
         expect(
           yield* projectHeader(requests, makeSession(root, sessionProjectID, "ses_r3"), [
             Message.user("edit root-only repo"),

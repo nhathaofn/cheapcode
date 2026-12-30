@@ -626,16 +626,16 @@ let appFieldStats = { direct: 0, wrappers: 0, wrapperSubfields: 0, effective: 0 
 // ── Rule 6: Unified web library (resolved from cargo metadata) ────────────────
 
 {
-  const web = wsByName.get("opencode-web");
+  const web = wsByName.get("cheapcode-web");
   if (!web) {
-    errors.push("apps/web/Cargo.toml: opencode-web missing from workspace members");
+    errors.push("apps/web/Cargo.toml: cheapcode-web missing from workspace members");
   } else {
     const webDeps = adj.get(web.id) ?? [];
     const hasDesktopNormal = webDeps.some(
-      (d) => wsMeta.get(d.wsId)?.name === "opencode-desktop" && d.kinds.has("normal"),
+      (d) => wsMeta.get(d.wsId)?.name === "cheapcode-desktop" && d.kinds.has("normal"),
     );
     if (!hasDesktopNormal) {
-      errors.push(`${web.manifestRel}: must have a normal dependency on opencode-desktop`);
+      errors.push(`${web.manifestRel}: must have a normal dependency on cheapcode-desktop`);
     }
     const dupFeatures = webDeps
       .filter((d) => wsMeta.get(d.wsId)?.tier === "feature")
@@ -643,7 +643,7 @@ let appFieldStats = { direct: 0, wrappers: 0, wrapperSubfields: 0, effective: 0 
       .sort();
     if (dupFeatures.length > 0) {
       errors.push(
-        `${web.manifestRel}: duplicates features/* dependencies (${dupFeatures.join(", ")}); depend on opencode-desktop instead`,
+        `${web.manifestRel}: duplicates features/* dependencies (${dupFeatures.join(", ")}); depend on cheapcode-desktop instead`,
       );
     }
   }

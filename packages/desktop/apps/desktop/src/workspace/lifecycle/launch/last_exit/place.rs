@@ -521,7 +521,7 @@ unsafe fn describe(record: *const c_void, context: *const c_void, first_chance: 
     // SAFETY: the caller's contract: a valid `EXCEPTION_RECORD`.
     let record = unsafe { &*record.cast::<Record>() };
     let mut out = Out { buf: &mut text[..], len: 0 };
-    out.str("opencode-rune ");
+    out.str("cheapcode ");
     out.str(crate::updater::build_version());
     out.str(": ");
     let mut iso = [0u8; 20];
@@ -581,7 +581,7 @@ unsafe fn describe(record: *const c_void, context: *const c_void, first_chance: 
         }
     };
     for (i, &frame) in frames.iter().take(SHOWN).enumerate() {
-        out.str(if i < 10 { "opencode-rune:   #0" } else { "opencode-rune:   #" });
+        out.str(if i < 10 { "cheapcode:   #0" } else { "cheapcode:   #" });
         out.dec(i as u64);
         out.str(" ");
         place(&mut out, name, frame);
@@ -625,7 +625,7 @@ pub(super) fn write_stack_record(header: &[u8]) {
         )
     });
     for (i, &frame) in frames.iter().take(captured.min(FRAMES - 1).min(SHOWN)).enumerate() {
-        out.str(if i < 10 { "opencode-rune:   #0" } else { "opencode-rune:   #" });
+        out.str(if i < 10 { "cheapcode:   #0" } else { "cheapcode:   #" });
         out.dec(i as u64);
         out.str(" ");
         place(&mut out, name, frame);

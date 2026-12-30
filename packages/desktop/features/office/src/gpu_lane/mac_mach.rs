@@ -7,7 +7,7 @@
 //!   `opencode-office-engine` child PID as the primary authorization gate (fails closed if missing
 //!   or `0`).
 //! - Session-scoped 128-bit CSPRNG bootstrap service name
-//!   (`co.anomaly.opencode.office.<nonce>.e<epoch>`) plus an inline constant-time 128-bit nonce
+//!   (`ai.cheapcode.desktop.office.<nonce>.e<epoch>`) plus an inline constant-time 128-bit nonce
 //!   match inside each 88-byte `SlotSendMsg` as an epoch/session binding sanity check.
 //! - Pixel format (`kCVPixelFormatType_32BGRA`), exact dimension, and byte-budget validation on
 //!   every received `IOSurfaceRef`.

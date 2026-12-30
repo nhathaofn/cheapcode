@@ -1,4 +1,4 @@
-# Builds OpenCode (Rune) as it ships: `cargo build --release` (fat LTO and one codegen unit, from
+# Builds CheapCode as it ships: `cargo build --release` (fat LTO and one codegen unit, from
 # Cargo.toml's release profile) with the profile-guided optimisation profile of the target,
 # `apps/desktop/pgo/<target>.profdata`, when there is one. package.ps1 builds the app through this,
 # and so should any release build that times the app: without the profile it's 14-22 % slower per
@@ -60,7 +60,7 @@
 param(
     [string] $Target = '',
     [string] $Cargo = 'cargo',
-    [string] $Package = 'opencode-desktop',
+    [string] $Package = 'cheapcode-desktop',
     [string] $Features = '',
     [ValidateSet('release', 'release-thin', 'release-quick')] [string] $Profile = 'release',
     [switch] $StaleProfileOk,
@@ -583,7 +583,7 @@ try {
     }
     $parts = $Cargo -split ' '
     $targetArgs = @('--target', $triple)
-    if ($Package -eq 'opencode-desktop') {
+    if ($Package -eq 'cheapcode-desktop') {
         # Omit the default `stories` feature (storybook UI) from shipped release builds while
         # keeping every other default feature and any caller-supplied `-Features` (for example
         # `alloc-sites`, `frame-profile`, or opting back into `stories`).
@@ -593,8 +593,8 @@ try {
         }
         $featureArgs = @('--no-default-features', '--features', ($merged -join ','))
     } else {
-        # `opencode-desktop-library` declares no `[features]` of its own; its `Cargo.toml`
-        # already selects `opencode-desktop` without `stories`.
+        # `cheapcode-desktop-library` declares no `[features]` of its own; its `Cargo.toml`
+        # already selects `cheapcode-desktop` without `stories`.
         $featureArgs = if ($Features) { @('--features', $Features) } else { @() }
     }
     [string[]]$profileArgs = @(if ($Profile -eq 'release') { '--release' } else { '--profile', $Profile })

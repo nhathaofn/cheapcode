@@ -1,31 +1,25 @@
 #!/usr/bin/env bash
-# Builds OpenCode.app / OpenCode Dev.app into OUT, ad-hoc signed, for the desktop release and PR
-# workflows. opencode-rune-sign-macos.sh signs it with the Developer ID afterwards. Local dev
-# installs (ai.opencode.desktop.local) use apps/desktop/scripts/bundle.sh and are never touched here.
+# Builds CheapCode.app / CheapCode Dev.app into OUT, ad-hoc signed, for the desktop release and PR
+# workflows. cheapcode-sign-macos.sh signs it with the Developer ID afterwards. Local dev
+# installs (ai.cheapcode.desktop.local) use apps/desktop/scripts/bundle.sh and are never touched here.
 #
 #   apps/desktop/scripts/build-app.sh OUT
 #
 # Environment:
 #   OPENCODE_RUNE_VERSION        (stamped into apps/desktop/Cargo.toml first)
-#   OPENCODE_RUNE_BUILD_CHANNEL  (compiled in; `opencode-desktop --version` prints both)
-#   OPENCODE_RUNE_APP_NAME       (default: "OpenCode" on stable, "OpenCode Dev" on dev/other)
-#   OPENCODE_RUNE_EXECUTABLE     (default: "OpenCode" on stable, "OpenCode Dev" on dev, "opencode-desktop" on other)
-#   OPENCODE_RUNE_SQUIRREL_BRIDGE (1 bundles the minimal Squirrel.framework ShipIt relaunch shim for
-#                                 Electron -> Rune cutover; default: 1 on stable/dev, 0 on beta/other)
-#   OPENCODE_RUNE_LEGACY_MACOS_TRAMPOLINE (1 bundles a signed Mach-O exec trampoline at
-#                                 Contents/MacOS/opencode-desktop when CFBundleExecutable differs so
-#                                 live dev Rune builds such as 0.0.0-dev-1450 can stage and apply
-#                                 in-place updates; default: 1 on dev, 0 on stable/beta/other)
-#   OPENCODE_RUNE_BUNDLE_ID      (default: "ai.opencode.desktop" on stable, "ai.opencode.desktop.dev" on dev,
-#                                 "ai.opencode.desktop.local" on other)
+#   OPENCODE_RUNE_BUILD_CHANNEL  (compiled in; `cheapcode-desktop --version` prints both)
+#   OPENCODE_RUNE_APP_NAME       (default: "CheapCode" on stable, "CheapCode Dev" on dev/other)
+#   OPENCODE_RUNE_EXECUTABLE     (default: "CheapCode" on stable, "CheapCode Dev" on dev, "cheapcode-desktop" on other)
+#   OPENCODE_RUNE_BUNDLE_ID      (default: "ai.cheapcode.desktop" on stable, "ai.cheapcode.desktop.dev" on dev,
+#                                 "ai.cheapcode.desktop.local" on other)
 #   OPENCODE_RUNE_ICON           (default: "$ROOT/apps/desktop/assets/icon-prod/icon.icns" on stable, plus its
 #                                 Liquid Glass icon.icon compiled to Assets.car when actool is there;
 #                                 "$ROOT/apps/desktop/assets/icon-dev/icon.icns" on dev/other)
-#   OPENCODE_RUNE_URL_SCHEME     (default: "opencode" on stable/dev; "opencode-local" on other)
+#   OPENCODE_RUNE_URL_SCHEME     (default: "cheapcode" on stable/dev; "cheapcode-local" on other)
 #   OPENCODE_RUNE_TARGET         (optional Cargo target triple, e.g. x86_64-apple-darwin)
 #   OPENCODE_RUNE_PROFILE        (default: "release"; e.g. "release-thin" for faster dev CI; a pull request
 #                                 from a branch with "thin-build" in its name builds release-thin)
-#   OPENCODE_RUNE_SYMBOLS        (folder for opencode-desktop.dSYM.zip; default: $RUNNER_TEMP/macos, else OUT)
+#   OPENCODE_RUNE_SYMBOLS        (folder for cheapcode-desktop.dSYM.zip; default: $RUNNER_TEMP/macos, else OUT)
 #   OPENCODE_RUNE_KEEP_SYMBOLS   (1 ships the exe with its symbol names and writes no dSYM)
 #   OPENCODE_RUNE_BUNDLE_CLI     (0 skips bundling Contents/Resources/opencode-cli + opencode-cli.version from npm;
 #                                 default 1, matching official Desktop)
@@ -60,46 +54,36 @@ OUT=${1:?usage: build-app.sh OUT}
 : "${OPENCODE_RUNE_VERSION:?Set OPENCODE_RUNE_VERSION}"
 : "${OPENCODE_RUNE_BUILD_CHANNEL:?Set OPENCODE_RUNE_BUILD_CHANNEL}"
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
-# Match official OpenCode channel identities, executables, and icons (packages/desktop/src/main/identity.ts).
-# Squirrel.Mac renames the installed bundle to <CFBundleExecutable>.app on update, so packaged stable/dev
-# channels keep Electron's CFBundleExecutable ("OpenCode" / "OpenCode Dev") and ship a minimal
-# Squirrel.framework ShipIt relaunch shim for the one-time Electron -> Rune cutover.
+# Match CheapCode's own channel identities, executables, and icons. CheapCode is a separate app
+# and never adopts, replaces or hands back to an installed OpenCode.
 case "$OPENCODE_RUNE_BUILD_CHANNEL" in
   stable)
-    PRODUCT_NAME=OpenCode
-    DEFAULT_EXE_NAME=OpenCode
-    DEFAULT_BUNDLE_ID=ai.opencode.desktop
-    DEFAULT_URL_SCHEME=opencode
+    PRODUCT_NAME=CheapCode
+    DEFAULT_EXE_NAME=CheapCode
+    DEFAULT_BUNDLE_ID=ai.cheapcode.desktop
+    DEFAULT_URL_SCHEME=cheapcode
     ICON_DIR=$ROOT/apps/desktop/assets/icon-prod
-    DEFAULT_SQUIRREL_BRIDGE=1
-    DEFAULT_LEGACY_MACOS_TRAMPOLINE=0
     ;;
   dev)
-    PRODUCT_NAME="OpenCode Dev"
-    DEFAULT_EXE_NAME="OpenCode Dev"
-    DEFAULT_BUNDLE_ID=ai.opencode.desktop.dev
-    DEFAULT_URL_SCHEME=opencode
+    PRODUCT_NAME="CheapCode Dev"
+    DEFAULT_EXE_NAME="CheapCode Dev"
+    DEFAULT_BUNDLE_ID=ai.cheapcode.desktop.dev
+    DEFAULT_URL_SCHEME=cheapcode
     ICON_DIR=$ROOT/apps/desktop/assets/icon-dev
-    DEFAULT_SQUIRREL_BRIDGE=1
-    DEFAULT_LEGACY_MACOS_TRAMPOLINE=1
     ;;
   beta)
-    PRODUCT_NAME="OpenCode (Rune) Beta"
-    DEFAULT_EXE_NAME=opencode-desktop
-    DEFAULT_BUNDLE_ID=anomaly.opencode-rune.beta
-    DEFAULT_URL_SCHEME=opencode-rune-beta
+    PRODUCT_NAME="CheapCode (Rune) Beta"
+    DEFAULT_EXE_NAME=cheapcode-desktop
+    DEFAULT_BUNDLE_ID=ai.cheapcode.desktop.beta
+    DEFAULT_URL_SCHEME=cheapcode-beta
     ICON_DIR=$ROOT/apps/desktop/assets
-    DEFAULT_SQUIRREL_BRIDGE=0
-    DEFAULT_LEGACY_MACOS_TRAMPOLINE=0
     ;;
   *)
-    PRODUCT_NAME="OpenCode Dev"
-    DEFAULT_EXE_NAME=opencode-desktop
-    DEFAULT_BUNDLE_ID=ai.opencode.desktop.local
-    DEFAULT_URL_SCHEME=opencode-local
+    PRODUCT_NAME="CheapCode Dev"
+    DEFAULT_EXE_NAME=cheapcode-desktop
+    DEFAULT_BUNDLE_ID=ai.cheapcode.desktop.local
+    DEFAULT_URL_SCHEME=cheapcode-local
     ICON_DIR=$ROOT/apps/desktop/assets/icon-dev
-    DEFAULT_SQUIRREL_BRIDGE=0
-    DEFAULT_LEGACY_MACOS_TRAMPOLINE=0
     ;;
 esac
 DEFAULT_ICON=$ICON_DIR/icon.icns
@@ -108,8 +92,6 @@ EXE_NAME=${OPENCODE_RUNE_EXECUTABLE:-$DEFAULT_EXE_NAME}
 BUNDLE_ID=${OPENCODE_RUNE_BUNDLE_ID:-$DEFAULT_BUNDLE_ID}
 ICON_PATH=${OPENCODE_RUNE_ICON:-$DEFAULT_ICON}
 URL_SCHEME=${OPENCODE_RUNE_URL_SCHEME:-$DEFAULT_URL_SCHEME}
-SQUIRREL_BRIDGE=${OPENCODE_RUNE_SQUIRREL_BRIDGE:-$DEFAULT_SQUIRREL_BRIDGE}
-LEGACY_MACOS_TRAMPOLINE=${OPENCODE_RUNE_LEGACY_MACOS_TRAMPOLINE:-$DEFAULT_LEGACY_MACOS_TRAMPOLINE}
 case "$EXE_NAME" in
   ""|*/*|*\"*|*\\*) echo "Invalid OPENCODE_RUNE_EXECUTABLE: '$EXE_NAME'" >&2; exit 1 ;;
 esac
@@ -402,9 +384,9 @@ if [ -n "${OPENCODE_RUNE_TARGET:-}" ] || [ "$LAYERS" = 1 ] || [ "$target_triple"
 fi
 
 if [ "$use_named_target" = 1 ]; then
-  BIN="${CARGO_TARGET_DIR:-$ROOT/target}/$target_triple/$PROFILE/opencode-desktop"
+  BIN="${CARGO_TARGET_DIR:-$ROOT/target}/$target_triple/$PROFILE/cheapcode-desktop"
 else
-  BIN="${CARGO_TARGET_DIR:-$ROOT/target}/$PROFILE/opencode-desktop"
+  BIN="${CARGO_TARGET_DIR:-$ROOT/target}/$PROFILE/cheapcode-desktop"
 fi
 
 if [ "${OPENCODE_RUNE_SKIP_CARGO_BUILD:-0}" != "1" ]; then
@@ -415,7 +397,7 @@ if [ "${OPENCODE_RUNE_SKIP_CARGO_BUILD:-0}" != "1" ]; then
   if [ "${OPENCODE_RUNE_LINK_ORDER:-1}" = 1 ] && [ "$pgo_mode" != train ]; then
     export OPENCODE_RUNE_ORDER_LIST="$ROOT/apps/desktop/pgo/startup-order.txt"
     export "${target_env_prefix}_LINKER=$ROOT/apps/desktop/scripts/link-order.sh"
-    rm -f "$(dirname "$BIN")"/deps/opencode_desktop-*.link-order.txt
+    rm -f "$(dirname "$BIN")"/deps/cheapcode_desktop-*.link-order.txt
   fi
   # The code libraries are linked by the same script, with or without the order (link-order.sh).
   [ "$LAYERS" != 1 ] || export "${target_env_prefix}_LINKER=$ROOT/apps/desktop/scripts/link-order.sh"
@@ -489,7 +471,7 @@ if [ "${OPENCODE_RUNE_SKIP_CARGO_BUILD:-0}" != "1" ]; then
 
     # Omit the default `stories` feature (storybook UI) from shipped macOS builds while keeping
     # every other default feature enabled (`apps/desktop/Cargo.toml`).
-    cargo_args=(build --profile "$PROFILE" --locked -p opencode-desktop --manifest-path "$ROOT/Cargo.toml" --no-default-features --features embed-plugins,knobs,office,perf-monitor)
+    cargo_args=(build --profile "$PROFILE" --locked -p cheapcode-desktop --manifest-path "$ROOT/Cargo.toml" --no-default-features --features embed-plugins,knobs,office,perf-monitor)
     if [ "$use_named_target" = 1 ]; then
       cargo_args+=(--target "$target_triple")
     fi
@@ -504,7 +486,7 @@ if [ "$LAYERS" = 1 ] && [ "${OPENCODE_RUNE_SKIP_CARGO_BUILD:-0}" != "1" ]; then
 fi
 
 # What the link said about the order (nothing when cargo had no link to do).
-cat "$(dirname "$BIN")"/deps/opencode_desktop-*.link-order.txt 2>/dev/null >&2 || true
+cat "$(dirname "$BIN")"/deps/cheapcode_desktop-*.link-order.txt 2>/dev/null >&2 || true
 
 case "$target_triple" in
   x86_64-apple-darwin) expected_arch=x86_64 ;;
@@ -514,13 +496,13 @@ esac
 if [ -n "$expected_arch" ] && command -v lipo >/dev/null 2>&1; then
   actual_arch=$(lipo -archs "$BIN")
   [ "$actual_arch" = "$expected_arch" ] || {
-    echo "opencode-desktop arch reported '$actual_arch', expected '$expected_arch'" >&2
+    echo "cheapcode-desktop arch reported '$actual_arch', expected '$expected_arch'" >&2
     exit 1
   }
 fi
 
 if [ "$cross" = "0" ]; then
-  EXPECTED_VER="opencode-rune $OPENCODE_RUNE_VERSION ($OPENCODE_RUNE_BUILD_CHANNEL)"
+  EXPECTED_VER="cheapcode $OPENCODE_RUNE_VERSION ($OPENCODE_RUNE_BUILD_CHANNEL)"
   if [ "$pgo_mode" = train ]; then
     smoke_raw=$(mktemp -d "${TMPDIR:-/tmp}/pgo-version.XXXXXX")
     ACTUAL_VER=$(LLVM_PROFILE_FILE="$smoke_raw/version-%m-%p.profraw" "$BIN" --version)
@@ -529,7 +511,7 @@ if [ "$cross" = "0" ]; then
     ACTUAL_VER=$("$BIN" --version)
   fi
   [ "$ACTUAL_VER" = "$EXPECTED_VER" ] || {
-    echo "opencode-desktop --version reported '$ACTUAL_VER', expected '$EXPECTED_VER'" >&2
+    echo "cheapcode-desktop --version reported '$ACTUAL_VER', expected '$EXPECTED_VER'" >&2
     exit 1
   }
 fi
@@ -552,25 +534,25 @@ cp "$BIN" "$APP_EXE"
 if [ "${OPENCODE_RUNE_KEEP_SYMBOLS:-0}" != "1" ]; then
   SYMBOLS=${OPENCODE_RUNE_SYMBOLS:-${RUNNER_TEMP:+$RUNNER_TEMP/macos}}
   [ -n "$SYMBOLS" ] && [ -d "$SYMBOLS" ] || SYMBOLS=$OUT
-  rm -rf "$OUT/opencode-desktop.dSYM" "$SYMBOLS/opencode-desktop.dSYM.zip"
-  dsymutil "$BIN" -o "$OUT/opencode-desktop.dSYM" 2>&1 | grep -v 'no debug symbols in executable' >&2 || true
-  [ "$(dwarfdump --uuid "$OUT/opencode-desktop.dSYM" | awk '{ print $2 }')" = "$(dwarfdump --uuid "$BIN" | awk '{ print $2 }')" ] || {
-    echo "opencode-desktop.dSYM does not carry the exe's UUID" >&2
+  rm -rf "$OUT/cheapcode-desktop.dSYM" "$SYMBOLS/cheapcode-desktop.dSYM.zip"
+  dsymutil "$BIN" -o "$OUT/cheapcode-desktop.dSYM" 2>&1 | grep -v 'no debug symbols in executable' >&2 || true
+  [ "$(dwarfdump --uuid "$OUT/cheapcode-desktop.dSYM" | awk '{ print $2 }')" = "$(dwarfdump --uuid "$BIN" | awk '{ print $2 }')" ] || {
+    echo "cheapcode-desktop.dSYM does not carry the exe's UUID" >&2
     exit 1
   }
-  /usr/bin/ditto -c -k --keepParent "$OUT/opencode-desktop.dSYM" "$SYMBOLS/opencode-desktop.dSYM.zip"
-  rm -rf "$OUT/opencode-desktop.dSYM"
+  /usr/bin/ditto -c -k --keepParent "$OUT/cheapcode-desktop.dSYM" "$SYMBOLS/cheapcode-desktop.dSYM.zip"
+  rm -rf "$OUT/cheapcode-desktop.dSYM"
   strip "$APP_EXE" 2>&1 | grep -v 'will invalidate the code signature' >&2 || true
   [ "$(stat -f %z "$APP_EXE")" -lt "$(stat -f %z "$BIN")" ] || {
     echo "strip left $EXE_NAME as large as it was" >&2
     exit 1
   }
-  echo "$EXE_NAME: $(stat -f %z "$BIN") -> $(stat -f %z "$APP_EXE") bytes without symbol names; they are in $SYMBOLS/opencode-desktop.dSYM.zip" >&2
+  echo "$EXE_NAME: $(stat -f %z "$BIN") -> $(stat -f %z "$APP_EXE") bytes without symbol names; they are in $SYMBOLS/cheapcode-desktop.dSYM.zip" >&2
 fi
 if [ "$LAYERS" = 1 ]; then
   mkdir -p "$APP/Contents/Frameworks"
   libraries=()
-  for built in "$(dirname "$BIN")"/libopencode_layer_*.dylib; do
+  for built in "$(dirname "$BIN")"/libcheapcode_layer_*.dylib; do
     [ -f "$built" ] || { echo "no code libraries beside $BIN" >&2; exit 1; }
     libraries+=("${built##*/}")
     cp "$built" "$APP/Contents/Frameworks/"
@@ -584,108 +566,25 @@ if [ "$LAYERS" = 1 ]; then
     done
   done
   if [ "${OPENCODE_RUNE_KEEP_SYMBOLS:-0}" != "1" ]; then
-    rm -rf "$OUT/opencode-desktop-libraries" "$SYMBOLS/opencode-desktop-libraries.dSYM.zip"
-    mkdir -p "$OUT/opencode-desktop-libraries"
+    rm -rf "$OUT/cheapcode-desktop-libraries" "$SYMBOLS/cheapcode-desktop-libraries.dSYM.zip"
+    mkdir -p "$OUT/cheapcode-desktop-libraries"
   fi
   for name in "${libraries[@]}"; do
     library="$APP/Contents/Frameworks/$name"
     install_name_tool -id "@executable_path/../Frameworks/$name" "$library" 2>&1 | grep -v 'will invalidate the code signature' >&2 || true
     if [ "${OPENCODE_RUNE_KEEP_SYMBOLS:-0}" != "1" ]; then
       # The names the other files bind to stay; the local ones go into a dSYM, as the exe's do.
-      dsymutil "$(dirname "$BIN")/$name" -o "$OUT/opencode-desktop-libraries/$name.dSYM" 2>&1 | grep -v 'no debug symbols in executable' >&2 || true
+      dsymutil "$(dirname "$BIN")/$name" -o "$OUT/cheapcode-desktop-libraries/$name.dSYM" 2>&1 | grep -v 'no debug symbols in executable' >&2 || true
       strip -x "$library" 2>&1 | grep -v 'will invalidate the code signature' >&2 || true
     fi
     codesign --force --sign - "$library"
     echo "code library: $(stat -f %z "$library") bytes in Contents/Frameworks/$name" >&2
   done
   if [ "${OPENCODE_RUNE_KEEP_SYMBOLS:-0}" != "1" ]; then
-    /usr/bin/ditto -c -k --keepParent "$OUT/opencode-desktop-libraries" "$SYMBOLS/opencode-desktop-libraries.dSYM.zip"
-    rm -rf "$OUT/opencode-desktop-libraries"
+    /usr/bin/ditto -c -k --keepParent "$OUT/cheapcode-desktop-libraries" "$SYMBOLS/cheapcode-desktop-libraries.dSYM.zip"
+    rm -rf "$OUT/cheapcode-desktop-libraries"
   fi
   echo "code libraries: ${#libraries[@]} beside an exe of $(stat -f %z "$APP_EXE") bytes" >&2
-fi
-if [ "$SQUIRREL_BRIDGE" = 1 ]; then
-  [ -n "$expected_arch" ] || {
-    echo "Squirrel.framework bridge requires a macOS target triple, got '$target_triple'" >&2
-    exit 1
-  }
-  shim_src="$ROOT/apps/desktop/scripts/squirrel-shipit-shim.c"
-  [ -f "$shim_src" ] || { echo "missing $shim_src" >&2; exit 1; }
-  fw="$APP/Contents/Frameworks/Squirrel.framework"
-  fw_ver="$fw/Versions/A"
-  mkdir -p "$fw_ver/Resources"
-  "${CC:-clang}" -arch "$expected_arch" -mmacosx-version-min=12.0 -O2 -Wall -Wextra -Wwrite-strings -Werror \
-    -dynamiclib -Wl,-dead_strip \
-    -install_name "@rpath/Squirrel.framework/Versions/A/Squirrel" \
-    -current_version 1.0.0 -compatibility_version 1.0.0 \
-    -DSQUIRREL_FRAMEWORK_STUB \
-    "$shim_src" -o "$fw_ver/Squirrel"
-  "${CC:-clang}" -arch "$expected_arch" -mmacosx-version-min=12.0 -O2 -Wall -Wextra -Wwrite-strings -Werror \
-    -Wl,-dead_strip \
-    "$shim_src" -o "$fw_ver/Resources/ShipIt"
-  if [ "${OPENCODE_RUNE_KEEP_SYMBOLS:-0}" != "1" ]; then
-    strip -x "$fw_ver/Squirrel" 2>&1 | grep -v 'will invalidate the code signature' >&2 || true
-    strip "$fw_ver/Resources/ShipIt" 2>&1 | grep -v 'will invalidate the code signature' >&2 || true
-  fi
-  chmod 0755 "$fw_ver/Squirrel" "$fw_ver/Resources/ShipIt"
-  if command -v lipo >/dev/null 2>&1; then
-    for mach in "$fw_ver/Squirrel" "$fw_ver/Resources/ShipIt"; do
-      mach_arch=$(lipo -archs "$mach")
-      [ "$mach_arch" = "$expected_arch" ] || {
-        echo "$mach arch reported '$mach_arch', expected '$expected_arch'" >&2
-        exit 1
-      }
-    done
-  fi
-  ESC_FW_ID=$(xml_escape "$BUNDLE_ID.squirrel-bridge")
-  cat > "$fw_ver/Resources/Info.plist" <<FW_PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-  <key>CFBundleName</key><string>Squirrel</string>
-  <key>CFBundleDisplayName</key><string>Squirrel</string>
-  <key>CFBundleIdentifier</key><string>$ESC_FW_ID</string>
-  <key>CFBundleExecutable</key><string>Squirrel</string>
-  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-  <key>CFBundlePackageType</key><string>FMWK</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
-  <key>CFBundleSupportedPlatforms</key><array><string>MacOSX</string></array>
-  <key>CFBundleVersion</key><string>1</string>
-  <key>LSMinimumSystemVersion</key><string>12.0</string>
-</dict></plist>
-FW_PLIST
-  plutil -lint "$fw_ver/Resources/Info.plist" >/dev/null
-  ln -s A "$fw/Versions/Current"
-  ln -s Versions/Current/Resources "$fw/Resources"
-  ln -s Versions/Current/Squirrel "$fw/Squirrel"
-  codesign --force --sign - "$fw_ver/Resources/ShipIt"
-  codesign --force --sign - "$fw"
-fi
-if [ "$LEGACY_MACOS_TRAMPOLINE" = 1 ] && [ "$EXE_NAME" != opencode-desktop ]; then
-  [ -n "$expected_arch" ] || {
-    echo "Legacy opencode-desktop trampoline requires a macOS target triple, got '$target_triple'" >&2
-    exit 1
-  }
-  shim_src="$ROOT/apps/desktop/scripts/squirrel-shipit-shim.c"
-  [ -f "$shim_src" ] || { echo "missing $shim_src" >&2; exit 1; }
-  legacy_exe="$APP/Contents/MacOS/opencode-desktop"
-  "${CC:-clang}" -arch "$expected_arch" -mmacosx-version-min=12.0 -O2 -Wall -Wextra -Wwrite-strings -Werror \
-    -Wl,-dead_strip \
-    -DLEGACY_MACOS_EXE_TRAMPOLINE \
-    "-DOPENCODE_LEGACY_TRAMPOLINE_TARGET=\"$EXE_NAME\"" \
-    "$shim_src" -o "$legacy_exe"
-  if [ "${OPENCODE_RUNE_KEEP_SYMBOLS:-0}" != "1" ]; then
-    strip "$legacy_exe" 2>&1 | grep -v 'will invalidate the code signature' >&2 || true
-  fi
-  chmod 0755 "$legacy_exe"
-  if command -v lipo >/dev/null 2>&1; then
-    legacy_arch=$(lipo -archs "$legacy_exe")
-    [ "$legacy_arch" = "$expected_arch" ] || {
-      echo "$legacy_exe arch reported '$legacy_arch', expected '$expected_arch'" >&2
-      exit 1
-    }
-  fi
-  codesign --force --sign - "$legacy_exe"
 fi
 cp "$ICON_PATH" "$APP/Contents/Resources/icon.icns"
 # The stable app's Liquid Glass icon (macOS 26): Icon Composer's icon.icon compiled to Assets.car, which
@@ -694,7 +593,7 @@ ICON_NAME_ENTRY=""
 ACTOOL=""
 if command -v actool >/dev/null 2>&1; then ACTOOL=actool; elif xcrun --find actool >/dev/null 2>&1; then ACTOOL="xcrun actool"; fi
 if [ -n "$ICON_DIR" ] && [ -z "${OPENCODE_RUNE_ICON:-}" ] && [ -d "$ICON_DIR/icon.icon" ] && [ -n "$ACTOOL" ]; then
-  icon_build=$(mktemp -d "${TMPDIR:-/tmp}/opencode-icon.XXXXXX")
+  icon_build=$(mktemp -d "${TMPDIR:-/tmp}/cheapcode-icon.XXXXXX")
   if $ACTOOL "$ICON_DIR/icon.icon" --compile "$icon_build" --platform macosx --minimum-deployment-target 13.0 \
       --app-icon icon --include-all-app-icons --output-format human-readable-text \
       --output-partial-info-plist "$icon_build/partial.plist" > "$icon_build/actool.log" 2>&1 && [ -s "$icon_build/Assets.car" ]; then
@@ -769,7 +668,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSMicrophoneUsageDescription</key><string>$ESC_PRODUCT uses the microphone when you dictate prompts or join voice sessions.</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
-  <key>NSHumanReadableCopyright</key><string>Copyright © $(date +%Y) OpenCode</string>
+  <key>NSHumanReadableCopyright</key><string>Copyright © $(date +%Y) CheapCode</string>
   <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
   <key>NSDesktopFolderUsageDescription</key><string>$ESC_PRODUCT uses files on your Desktop for projects you open and commands you run there.</string>
   <key>NSDocumentsFolderUsageDescription</key><string>$ESC_PRODUCT uses files in your Documents folder for projects you open and commands you run there.</string>
@@ -790,7 +689,7 @@ if [ "$LAYERS" = 1 ] && [ "$cross" = "0" ]; then
   else
     pkg_ver=$("$APP_EXE" --version)
   fi
-  [ "$pkg_ver" = "opencode-rune $OPENCODE_RUNE_VERSION ($OPENCODE_RUNE_BUILD_CHANNEL)" ] || {
+  [ "$pkg_ver" = "cheapcode $OPENCODE_RUNE_VERSION ($OPENCODE_RUNE_BUILD_CHANNEL)" ] || {
     echo "the packaged $EXE_NAME does not run with its libraries in Contents/Frameworks" >&2
     exit 1
   }

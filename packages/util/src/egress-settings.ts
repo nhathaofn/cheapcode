@@ -6,7 +6,7 @@ import { roots } from "#global-roots"
 // scripts keep working; otherwise the file lets the server/TUI change behavior
 // without a restart. Missing file means the defaults below.
 function filePath() {
-  return path.join(roots("opencode").data, "egress", "settings.json")
+  return path.join(roots("cheapcode").data, "egress", "settings.json")
 }
 
 export type Egress = "direct" | "warp" | "tor"

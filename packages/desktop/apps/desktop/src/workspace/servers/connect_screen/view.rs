@@ -1,5 +1,5 @@
 //! View rendering for [`super`] (`packages/app/src/servers/connect/screen.tsx`, `screen.css`, and
-//! `scanner.tsx`): 160 pt OpenCode wordmark, pairing link / password form, camera scan button and
+//! `scanner.tsx`): 160 pt CheapCode wordmark, pairing link / password form, camera scan button and
 //! availability hints, live QR scanner view, and selectable `opencode pair` footer pill.
 
 use opencode_i18n::t;
@@ -32,14 +32,14 @@ fn scan_error_words(e: ScanError) -> &'static str {
     }
 }
 
-/// 160 pt OpenCode wordmark matching `@opencode/ui/wordmark` (`screen.css:19-23`).
+/// 160 pt CheapCode wordmark matching `@opencode/ui/wordmark` (`screen.css:19-23`).
 fn brand_wordmark(p: &Pal) -> El {
     let w = 160.0_f32;
-    let k = w / 234.0;
+    let k = w / 240.0;
     let h = 42.0 * k;
     let stem: Color = p.text.alpha(if p.dark { 0.28 } else { 0.22 });
     let weak: Color = p.text.alpha(if p.dark { 0.12 } else { 0.08 });
-    let mut logo = el().key("server-connect-brand").role("img").label("OpenCode").size(w, h).dir(Direction::Ltr);
+    let mut logo = el().key("server-connect-brand").role("img").label("CheapCode").size(w, h).dir(Direction::Ltr);
     for &packed in &WORDMARK_RECTS {
         let (x, y, rw, rh, counter) = wordmark_rect(packed);
         logo = logo.child(el().absolute(x * k, y * k).size(rw * k, rh * k).fill(if counter { weak } else { stem }));

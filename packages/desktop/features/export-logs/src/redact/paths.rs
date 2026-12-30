@@ -608,11 +608,15 @@ fn match_scrubbed_home_path(
 fn is_allowlisted_home_subpath(subpath: &str) -> bool {
     const APP_IDS: &[&str] = &[
         "opencode",
+        "cheapcode",
         "rune-opencode",
         "opencode-rune",
         "co.anomaly.opencode",
         "ai.opencode.desktop",
         "anomaly.opencode-rune",
+        "ai.cheapcode.desktop",
+        "cheapcode",
+        "rune-opencode",
     ];
     if subpath.split(['/', '\\']).any(|s| s == "..") {
         return false;
@@ -658,7 +662,7 @@ fn is_allowlisted_app_tail<'a>(mut rest: impl Iterator<Item = &'a str>) -> bool 
         if !second.eq_ignore_ascii_case("updates") {
             return is_safe_filename(second) && rest.next().is_none();
         }
-    } else if first.eq_ignore_ascii_case("opencode") {
+    } else if first.eq_ignore_ascii_case("opencode") || first.eq_ignore_ascii_case("cheapcode") {
         if !rest.next().is_some_and(|s| s.eq_ignore_ascii_case("log")) {
             return false;
         }

@@ -26,7 +26,7 @@ if [ "${1:-}" = --sign-engines ]; then
       bash "$release_dir/engine-feed.sh" --resolve-cef "macos-$arch-cef" --cef-version "$CEF_VERSION" --download "$cef_zip" > /dev/null
     fi
     bash "$0" --input "$in/unsigned-browser-wrapper-macos-$arch.zip" --bundle "OpenCode Browser Engine.app" \
-      --arch "$arch" --bundle-id co.anomaly.opencode.browser-engine --version "$BROWSER_VERSION" \
+      --arch "$arch" --bundle-id ai.cheapcode.desktop.browser-engine --version "$BROWSER_VERSION" \
       --entitlements "$release_dir/entitlements/browser-engine.plist" --embed-framework "$cef_zip" \
       --out "$out/OpenCode-Browser-Engine-$BROWSER_VERSION-macos-$arch.zip" \
       --split-wrapper-out "$out/OpenCode-Browser-Engine-Wrapper-$BROWSER_VERSION-macos-$arch.zip" \
@@ -39,7 +39,7 @@ if [ "${1:-}" = --sign-engines ]; then
   fi
   if [ "${OFFICE_ENGINE:-false}" = true ]; then
     bash "$0" --input "$in/unsigned-office-macos-$arch.zip" --bundle "OpenCode Office Engine.app" \
-      --arch "$arch" --bundle-id co.anomaly.opencode.office-engine --version "$OFFICE_VERSION" \
+      --arch "$arch" --bundle-id ai.cheapcode.desktop.office-engine --version "$OFFICE_VERSION" \
       --out "$out/OpenCode-Office-Engine-$OFFICE_VERSION-macos-$arch.zip" --macho-allowlist "Contents/MacOS/opencode-office-engine"
   fi
   exit 0
@@ -59,21 +59,13 @@ if [ "${1:-}" = --sign-desktop ]; then
   arch=${2:?} in=${3:?} out=${4:?} cli_tgz=${5:?}
   mkdir -p "$out"
   if [ "${OPENCODE_CHANNEL:-dev}" = latest ]; then
-    app_name="OpenCode" bundle_id="ai.opencode.desktop"
-    desktop_macho_allowlist=$(printf '%s\n' \
-      "Contents/MacOS/$app_name" \
-      'Contents/Resources/opencode-cli' \
-      'Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel' \
-      'Contents/Frameworks/Squirrel.framework/Versions/A/Resources/ShipIt')
+    app_name="CheapCode" bundle_id="ai.cheapcode.desktop"
   else
-    app_name="OpenCode Dev" bundle_id="ai.opencode.desktop.dev"
-    desktop_macho_allowlist=$(printf '%s\n' \
-      "Contents/MacOS/$app_name" \
-      'Contents/MacOS/opencode-desktop' \
-      'Contents/Resources/opencode-cli' \
-      'Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel' \
-      'Contents/Frameworks/Squirrel.framework/Versions/A/Resources/ShipIt')
+    app_name="CheapCode Dev" bundle_id="ai.cheapcode.desktop.dev"
   fi
+  desktop_macho_allowlist=$(printf '%s\n' \
+    "Contents/MacOS/$app_name" \
+    'Contents/Resources/opencode-cli')
   command -v zstd > /dev/null || die "zstd is required on PATH"
   bash "$0" --input "$in/unsigned-desktop-macos-$arch.zip" --bundle "$app_name.app" \
     --arch "$arch" --bundle-id "$bundle_id" --executable "$app_name" --version "$OPENCODE_VERSION" \
@@ -81,9 +73,9 @@ if [ "${1:-}" = --sign-desktop ]; then
     --cli-entitlements "$release_dir/entitlements/desktop-cli.plist" \
     --macho-allowlist "$desktop_macho_allowlist" \
     --inject-cli "$cli_tgz" \
-    --out "$out/opencode-desktop-mac-$arch.zip" \
-    --tar-zst-out "$out/opencode-desktop-mac-$arch.tar.zst" \
-    --dmg-out "$out/opencode-desktop-mac-$arch.dmg"
+    --out "$out/cheapcode-desktop-mac-$arch.zip" \
+    --tar-zst-out "$out/cheapcode-desktop-mac-$arch.tar.zst" \
+    --dmg-out "$out/cheapcode-desktop-mac-$arch.dmg"
   exit 0
 fi
 
@@ -220,7 +212,7 @@ if [ -n "$inject_cli_tgz" ]; then
 fi
 
 if [ "$bundle" = "OpenCode Browser Engine.app" ]; then
-  check_plist "$target/Contents/Info.plist" "${bundle_id:-co.anomaly.opencode.browser-engine}" "opencode-browser-engine" "$version" "$version"
+  check_plist "$target/Contents/Info.plist" "${bundle_id:-ai.cheapcode.desktop.browser-engine}" "opencode-browser-engine" "$version" "$version"
   expected_helpers=$(printf '%s\n' \
     'Contents/Frameworks/opencode-browser-engine Helper (Alerts).app' \
     'Contents/Frameworks/opencode-browser-engine Helper (GPU).app' \
@@ -232,22 +224,18 @@ if [ "$bundle" = "OpenCode Browser Engine.app" ]; then
   for pair in "Helper:helper" "Helper (GPU):helper-gpu" "Helper (Renderer):helper-renderer" "Helper (Plugin):helper-plugin" "Helper (Alerts):helper-alerts"; do
     hsuf=${pair%%:*} hid=${pair#*:} hname="opencode-browser-engine $hsuf"
     happ="$target/Contents/Frameworks/$hname.app"
-    check_plist "$happ/Contents/Info.plist" "co.anomaly.opencode.browser-engine.$hid" "$hname" "$version" "$version"
+    check_plist "$happ/Contents/Info.plist" "ai.cheapcode.desktop.browser-engine.$hid" "$hname" "$version" "$version"
     [ -f "$happ/Contents/MacOS/$hname" ] && [ ! -L "$happ/Contents/MacOS/$hname" ] || die "Missing helper binary: $hname"
   done
   [ -z "$embed_framework" ] || [ ! -e "$target/Contents/Frameworks/Chromium Embedded Framework.framework" ] ||
     die "Wrapper bundle must not already contain Chromium Embedded Framework.framework"
 elif [ "$bundle" = "OpenCode Office Engine.app" ]; then
-  check_plist "$target/Contents/Info.plist" "${bundle_id:-co.anomaly.opencode.office-engine}" "opencode-office-engine" "$version" "$version"
+  check_plist "$target/Contents/Info.plist" "${bundle_id:-ai.cheapcode.desktop.office-engine}" "opencode-office-engine" "$version" "$version"
   [ -z "$(find "$target" ! -type d ! -type f)" ] || die "Office engine bundle must not contain symlinks"
   found_files=$(cd "$target" && find . -type f -print | sed 's|^\./||' | LC_ALL=C sort)
   [ "$found_files" = "$(printf 'Contents/Info.plist\nContents/MacOS/opencode-office-engine')" ] || die "Unexpected files in Office Engine: $found_files"
 elif [ -n "$bundle_id" ] || [ -n "$executable" ] || [ -n "$version" ]; then
   check_plist "$target/Contents/Info.plist" "$bundle_id" "$executable" "$version"
-  if [ -d "$target/Contents/Frameworks/Squirrel.framework" ]; then
-    check_plist "$target/Contents/Frameworks/Squirrel.framework/Versions/A/Resources/Info.plist" \
-      "${bundle_id:+$bundle_id.squirrel-bridge}" "Squirrel" "1.0" "1"
-  fi
 fi
 check_macho "$target" "$macho_allowlist"
 

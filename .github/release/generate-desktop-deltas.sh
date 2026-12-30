@@ -157,12 +157,12 @@ priors=$(jq -c --arg cur "$OPENCODE_VERSION" --argjson k "$history_k" '
 [ "$(jq 'length' <<< "$priors")" -gt 0 ] || { echo "deltas: no eligible prior releases; skipping" >&2; exit 0; }
 
 target_specs=(
-  "macos-arm64-zst=$in_dir/sign-desktop-macos-arm64/opencode-desktop-mac-arm64.tar.zst"
-  "macos-x64-zst=$in_dir/sign-desktop-macos-x64/opencode-desktop-mac-x64.tar.zst"
-  "windows-x64-zst=$in_dir/sign-desktop-windows-zst-x64/opencode-desktop-win-x64.tar.zst"
-  "windows-arm64-zst=$in_dir/sign-desktop-windows-zst-arm64/opencode-desktop-win-arm64.tar.zst"
-  "linux-x64-zst=$in_dir/build-desktop-linux-x64/opencode-desktop-linux-x86_64.tar.zst"
-  "linux-arm64-zst=$in_dir/build-desktop-linux-arm64/opencode-desktop-linux-arm64.tar.zst"
+  "macos-arm64-zst=$in_dir/sign-desktop-macos-arm64/cheapcode-desktop-mac-arm64.tar.zst"
+  "macos-x64-zst=$in_dir/sign-desktop-macos-x64/cheapcode-desktop-mac-x64.tar.zst"
+  "windows-x64-zst=$in_dir/sign-desktop-windows-zst-x64/cheapcode-desktop-win-x64.tar.zst"
+  "windows-arm64-zst=$in_dir/sign-desktop-windows-zst-arm64/cheapcode-desktop-win-arm64.tar.zst"
+  "linux-x64-zst=$in_dir/build-desktop-linux-x64/cheapcode-desktop-linux-x86_64.tar.zst"
+  "linux-arm64-zst=$in_dir/build-desktop-linux-arm64/cheapcode-desktop-linux-arm64.tar.zst"
 )
 
 entries_dir="$work/entries"
@@ -238,7 +238,7 @@ process_target() {
     fi
     rm -rf "$verify_dir" "$tdir/old"
 
-    fname="opencode-desktop-${key%-zst}-${from_sha:0:12}-to-${to_sha:0:12}.ocpatch"
+    fname="cheapcode-desktop-${key%-zst}-${from_sha:0:12}-to-${to_sha:0:12}.ocpatch"
     cp -f "$patch" "$out_dir/$fname.tmp"
     mv -f "$out_dir/$fname.tmp" "$out_dir/$fname"
     rm -f "$patch"

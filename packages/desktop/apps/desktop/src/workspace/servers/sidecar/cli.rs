@@ -25,7 +25,7 @@ use serde::{Deserialize, Serialize};
 
 /// Canonical internal error returned when no OpenCode CLI executable can be resolved.
 pub(super) const ERR_CLI_NOT_FOUND: &str =
-    "OpenCode CLI executable not found. Install OpenCode or run opencode serve --service.";
+    "CheapCode CLI executable not found. Install CheapCode or run opencode serve --service.";
 
 /// The first --version after an update can take several seconds while antivirus scans it
 /// (desktop-cli.ts:17).
@@ -126,7 +126,7 @@ pub(super) fn resolve_fast(env: &BTreeMap<String, String>, isolated: bool) -> Op
     if let Some(bundled) = find_bundled_cli(isolated) {
         return Some(vec![bundled.to_string_lossy().into_owned()]);
     }
-    find_system_or_official_cli(env)
+    find_system_cli(env)
 }
 
 /// Fast non-spawning CLI version lookup for `Server.Version()`: returns the cached resolved
@@ -361,7 +361,7 @@ fn resolve_uncached(env: &BTreeMap<String, String>, isolated: bool) -> Result<Re
                 #[cfg(target_os = "linux")]
                 Err(err) if std::env::var_os("APPDIR").is_none() => {
                     eprintln!(
-                        "opencode-rune: failed to stage bundled CLI ({err}); falling back to {}",
+                        "cheapcode: failed to stage bundled CLI ({err}); falling back to {}",
                         bundled.display()
                     );
                     (bundled, None)
@@ -379,8 +379,8 @@ fn resolve_uncached(env: &BTreeMap<String, String>, isolated: bool) -> Result<Re
         });
     }
 
-    // 3. System-installed opencode CLI or official OpenCode Desktop's CLI.
-    if let Some(command) = find_system_or_official_cli(env) {
+    // 3. System-installed opencode CLI.
+    if let Some(command) = find_system_cli(env) {
         return Ok(ResolvedCli { version: None, command, staged_binary: None, bundled: false });
     }
 
@@ -402,12 +402,7 @@ fn find_bundled_cli(isolated: bool) -> Option<PathBuf> {
         if let Some(stem) = exe.file_stem().and_then(|s| s.to_str()) {
             candidates.push(prefix.join("share").join(stem).join(name));
         }
-        if build_channel() == "stable" {
-            candidates.push(prefix.join("share").join("opencode").join(name));
-        } else {
-            candidates.push(prefix.join("share").join("opencode-dev").join(name));
-        }
-        candidates.push(prefix.join("share").join("opencode-rune").join(name));
+        candidates.push(prefix.join("share").join("cheapcode").join(name));
     }
     candidates.into_iter().find(|p| p.is_file())
 }
@@ -621,9 +616,9 @@ fn stage_cli(source: &Path, version: &str) -> Result<PathBuf, String> {
     Ok(destination)
 }
 
-/// Looks up the user's installed opencode CLI (resolved PATH, standard install dirs, then
-/// official OpenCode Desktop's staged/bundled CLI).
-fn find_system_or_official_cli(env: &BTreeMap<String, String>) -> Option<Vec<String>> {
+/// Looks up the user's installed opencode CLI (resolved PATH, then standard install dirs).
+/// Never reads OpenCode Desktop's staged or bundled CLI.
+fn find_system_cli(env: &BTreeMap<String, String>) -> Option<Vec<String>> {
     let current_exe = std::env::current_exe().ok().and_then(|p| std::fs::canonicalize(p).ok());
     let current_exe = current_exe.as_deref();
     // 1. Search PATH (using the login-shell PATH loaded on Unix).
@@ -655,19 +650,13 @@ fn find_system_or_official_cli(env: &BTreeMap<String, String>) -> Option<Vec<Str
         return Some(command_for_path(&found));
     }
 
-    // 3. Official OpenCode Desktop's staged CLI (<official_userData>/cli/<newest>/opencode-cli).
-    if let Some(staged) = find_official_staged_cli() {
-        return Some(command_for_path(&staged));
-    }
-
-    // 4. Official OpenCode Desktop's bundled app resources.
-    find_official_app_cli().map(|p| command_for_path(&p))
+    None
 }
 
-/// The desktop app's own executable, or the packaged desktop's `<prefix>/bin/opencode` (the Linux
-/// stable package, which always ships `<prefix>/share/opencode/apparmor-profile`, and its bundled
-/// CLI `<prefix>/share/opencode/opencode-cli` unless built without one): neither is a
-/// standalone CLI to start as the server. `current_exe` is already canonical.
+/// The desktop app's own executable, or a packaged CheapCode desktop's `<prefix>/bin/cheapcode*`
+/// (which always ships `<prefix>/share/<slug>/apparmor-profile`, and its bundled CLI
+/// `<prefix>/share/<slug>/opencode-cli` unless built without one): neither is a standalone CLI
+/// to start as the server. `current_exe` is already canonical.
 fn is_desktop_self_or_packaged_gui(path: &Path, current_exe: Option<&Path>) -> bool {
     let canonical = std::fs::canonicalize(path).ok();
     if let (Some(cur), Some(real)) = (current_exe, canonical.as_deref())
@@ -677,7 +666,7 @@ fn is_desktop_self_or_packaged_gui(path: &Path, current_exe: Option<&Path>) -> b
     }
     #[cfg(target_os = "linux")]
     for p in [Some(path), canonical.as_deref()].into_iter().flatten() {
-        if let Some(slug) = p.file_name().and_then(|n| n.to_str()).filter(|n| matches!(*n, "opencode" | "opencode-dev" | "opencode-dev-local"))
+        if let Some(slug) = p.file_name().and_then(|n| n.to_str()).filter(|n| matches!(*n, "cheapcode" | "cheapcode-dev" | "cheapcode-beta" | "cheapcode-dev-local"))
             && let Some(bin) = p.parent().filter(|b| b.file_name().is_some_and(|n| n == "bin"))
             && let Some(prefix) = bin.parent()
         {
@@ -725,47 +714,4 @@ fn command_for_path(path: &Path) -> Vec<String> {
         }
     }
     vec![s]
-}
-
-fn find_official_staged_cli() -> Option<PathBuf> {
-    let exe_name = executable_name();
-    let mut best: Option<(std::time::SystemTime, PathBuf)> = None;
-    for dir in super::host::official_dirs() {
-        let cli_root = dir.join("cli");
-        let Ok(entries) = std::fs::read_dir(&cli_root) else { continue };
-        for entry in entries.flatten() {
-            let candidate = entry.path().join(exe_name);
-            let Ok(meta) = std::fs::metadata(&candidate) else { continue };
-            if !meta.is_file() {
-                continue;
-            }
-            let modified = meta.modified().unwrap_or(std::time::UNIX_EPOCH);
-            if best.as_ref().is_none_or(|(prev, _)| modified > *prev) {
-                best = Some((modified, candidate));
-            }
-        }
-    }
-    best.map(|(_, path)| path)
-}
-
-fn find_official_app_cli() -> Option<PathBuf> {
-    let mut candidates: Vec<PathBuf> = Vec::new();
-    #[cfg(target_os = "macos")]
-    for app in ["OpenCode.app", "OpenCode Beta.app", "OpenCode Dev.app"] {
-        candidates.push(PathBuf::from("/Applications").join(app).join("Contents/Resources/opencode-cli"));
-        if let Some(home) = rune::dirs::home_from(|k| std::env::var_os(k)) {
-            candidates.push(home.join("Applications").join(app).join("Contents/Resources/opencode-cli"));
-        }
-    }
-    #[cfg(windows)]
-    if let Some(local) = std::env::var_os("LOCALAPPDATA").map(PathBuf::from) {
-        for app in ["OpenCode", "OpenCode Beta", "OpenCode Dev"] {
-            candidates.push(local.join("Programs").join(app).join("resources").join("opencode-cli.exe"));
-        }
-    }
-    #[cfg(target_os = "linux")]
-    for dir in ["/opt/OpenCode", "/opt/OpenCode Beta", "/opt/OpenCode Dev"] {
-        candidates.push(PathBuf::from(dir).join("resources").join("opencode-cli"));
-    }
-    candidates.into_iter().find(|p| p.is_file())
 }

@@ -130,7 +130,7 @@ if (playground && !hasPlaygroundExport) {
   throw new Error("built wasm does not include the `playground` feature; rebuild with -Playground (without -SkipCargo)")
 }
 if (!playground && hasPlaygroundExport) {
-  throw new Error("built wasm includes the `playground` feature; rebuild default opencode-web without -Playground (without -SkipCargo)")
+  throw new Error("built wasm includes the `playground` feature; rebuild default cheapcode-web without -Playground (without -SkipCargo)")
 }
 
 const files = (dir) =>

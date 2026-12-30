@@ -483,6 +483,9 @@ pub(super) fn step(state: &mut State, event: Event) -> Vec<Effect> {
 
 /// Preempts silent Electron cookie migration when the user starts a manual import or clear.
 pub(super) fn preempt_electron_cookie_migration(app: &mut dyn BrowserSurfaceHost) {
+    let _ = app;
+    return;
+    #[allow(unreachable_code)]
     if matches!(app.browser_untracked().cookies.migration, State::Settled) {
         return;
     }
@@ -500,6 +503,9 @@ pub(super) fn preempt_electron_cookie_migration(app: &mut dyn BrowserSurfaceHost
 /// Drives the one-shot lazy Electron cookie migration state machine. Returns true when state
 /// changed in a way that updates cookie count or browser UI.
 pub(super) fn pump_electron_cookie_migration(app: &mut dyn BrowserSurfaceHost, connected: bool, ready: bool) -> bool {
+    let _ = (app, connected, ready);
+    return false;
+    #[allow(unreachable_code)]
     let now = Instant::now();
     let is_done = matches!(
         app.browser_untracked().cookies.migration,

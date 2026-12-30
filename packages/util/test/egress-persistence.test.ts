@@ -53,7 +53,7 @@ describe("egress settings persistence", () => {
         resumeAfterRotation: "default",
         egressIdentity: "default",
       })
-      assert.equal(settings.filePathForSettings(), path.join(dataRoot, "opencode", "egress", "settings.json"))
+      assert.equal(settings.filePathForSettings(), path.join(dataRoot, "cheapcode", "egress", "settings.json"))
 
       process.env.OPENCODE_EGRESS = "warp"
       process.env.OPENCODE_EGRESS_WARP_PROTOCOL = "wireguard"
@@ -229,7 +229,7 @@ describe("egress history persistence", () => {
       assert.equal(history.rotationHistory(500, T0 + 11).length, 0)
       assert.equal(history.burnedIps(T0 + 11).length, 0)
       assert.equal(history.ipUsage(T0 + 11).length, 0)
-      const file = path.join(dataRoot, "opencode", "egress", "history.json")
+      const file = path.join(dataRoot, "cheapcode", "egress", "history.json")
       assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")), { rotations: [], burned: [], usage: [] })
       console.log("ok")
     `)
@@ -248,9 +248,9 @@ describe("egress rotation cap and dependency install", () => {
       assert.equal(third.ok, false)
       assert.equal(third.used, 2)
       assert.equal(third.retryAfterMs, 3_600_000 - 2_000)
-      const lock = path.join(dataRoot, "opencode", "egress", "rotations.json.lock")
+      const lock = path.join(dataRoot, "cheapcode", "egress", "rotations.json.lock")
       assert.equal(fs.existsSync(lock), false)
-      const file = path.join(dataRoot, "opencode", "egress", "rotations.json")
+      const file = path.join(dataRoot, "cheapcode", "egress", "rotations.json")
       assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).timestamps.length, 2)
       // Exactly one rolling hour later the old reservations expire.
       const allowed = await limit.reserveRotation(2, T0 + 3_601_500)
