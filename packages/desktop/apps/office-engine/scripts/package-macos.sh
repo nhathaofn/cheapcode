@@ -63,7 +63,7 @@ cat > "$app/Contents/Info.plist" <<EOF
   <key>CFBundleExecutable</key>
   <string>opencode-office-engine</string>
   <key>CFBundleIdentifier</key>
-  <string>ai.cheapcode.desktop.office-engine</string>
+  <string>co.anomaly.opencode.office-engine</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>

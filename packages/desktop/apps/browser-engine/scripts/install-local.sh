@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Builds, trims, signs, and installs `OpenCode Browser Engine.app` into
-# `~/Library/Application Support/ai.cheapcode.desktop.engine/browser-engine/<version>/`
+# `~/Library/Application Support/co.anomaly.opencode/browser-engine/<version>/`
 # (or a custom directory passed as `$1`).
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -11,7 +11,7 @@ CEF_BUILD="$(grep -A1 '^name = "cef-dll-sys"$' "$ENGINE_DIR/Cargo.lock" | sed -n
 ENGINE_REVISION="$(sed -n 's/^pub const ENGINE_REVISION: u32 = \([0-9]*\);$/\1/p' "$ENGINE_DIR/../../crates/browser-pane/src/installer.rs")"
 [[ -n "$CEF_BUILD" && -n "$ENGINE_REVISION" ]] || { echo "CEF build or ENGINE_REVISION not found" >&2; exit 1; }
 ENGINE_VERSION="$CEF_BUILD.$ENGINE_REVISION"
-DEST_ROOT="${1:-$HOME/Library/Application Support/ai.cheapcode.desktop.engine/browser-engine/$ENGINE_VERSION}"
+DEST_ROOT="${1:-$HOME/Library/Application Support/co.anomaly.opencode/browser-engine/$ENGINE_VERSION}"
 
 MANIFEST="$ENGINE_DIR/Cargo.toml"
 
@@ -42,7 +42,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <plist version="1.0"><dict>
   <key>CFBundleName</key><string>opencode-browser-engine</string>
   <key>CFBundleDisplayName</key><string>OpenCode Browser Engine</string>
-  <key>CFBundleIdentifier</key><string>ai.cheapcode.desktop.browser-engine</string>
+  <key>CFBundleIdentifier</key><string>co.anomaly.opencode.browser-engine</string>
   <key>CFBundleExecutable</key><string>opencode-browser-engine</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleVersion</key><string>$ENGINE_VERSION</string>
@@ -50,8 +50,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSUIElement</key><string>1</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSCameraUsageDescription</key><string>CheapCode lets websites you allow in the browser pane use your camera.</string>
-  <key>NSMicrophoneUsageDescription</key><string>CheapCode uses your microphone for voice calls and lets websites you allow in the browser pane use it.</string>
+  <key>NSCameraUsageDescription</key><string>OpenCode lets websites you allow in the browser pane use your camera.</string>
+  <key>NSMicrophoneUsageDescription</key><string>OpenCode uses your microphone for voice calls and lets websites you allow in the browser pane use it.</string>
   <key>LSEnvironment</key><dict>
     <key>MallocNanoZone</key><string>0</string>
   </dict>
@@ -79,7 +79,7 @@ for SUFFIX in "Helper" "Helper (GPU)" "Helper (Renderer)" "Helper (Plugin)" "Hel
 <plist version="1.0"><dict>
   <key>CFBundleName</key><string>$HNAME</string>
   <key>CFBundleDisplayName</key><string>$HNAME</string>
-  <key>CFBundleIdentifier</key><string>ai.cheapcode.desktop.browser-engine.$ID_SUFFIX</string>
+  <key>CFBundleIdentifier</key><string>co.anomaly.opencode.browser-engine.$ID_SUFFIX</string>
   <key>CFBundleExecutable</key><string>$HNAME</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleVersion</key><string>$ENGINE_VERSION</string>

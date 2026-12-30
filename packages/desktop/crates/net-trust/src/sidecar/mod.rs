@@ -80,21 +80,10 @@ impl SidecarTrust {
     }
 }
 
-/// Matches an on-disk Windows publisher marker against the configured rule, accepting both Anomaly
-/// Innovations publisher CNs (kept in sync with `crates/authenticode/src/lib.rs::publisher_matches`)
-/// so certificate rotation never invalidates an already-verified engine on disk.
-#[cfg(windows)]
+/// Matches an on-disk publisher marker against the configured rule; both must be non-empty and
+/// match exactly.
 fn publisher_marker_matches(actual: &str, expected: &str) -> bool {
-    const ACCEPTED: &[&str] = &[
-        "Anomaly Innovations, Inc https://anoma.ly/",
-        "Anomaly Innovations, Inc",
-    ];
-    actual == expected || (ACCEPTED.contains(&expected) && ACCEPTED.contains(&actual))
-}
-
-#[cfg(not(windows))]
-fn publisher_marker_matches(actual: &str, expected: &str) -> bool {
-    actual == expected
+    !expected.is_empty() && actual == expected
 }
 
 /// Reads a non-empty environment override in debug builds only so release builds never bypass trust.

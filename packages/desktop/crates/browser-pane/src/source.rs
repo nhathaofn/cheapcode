@@ -50,57 +50,36 @@ pub const CEF_TRUST: &str = match option_env!("OPENCODE_BROWSER_CEF_TRUST") {
     None => "",
 };
 
-const RELEASE_SOURCE: &str = match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
-    Some(ch) if matches!(ch.as_bytes(), b"stable" | b"latest") => {
-        "https://opencode.ai/update/api/latest/browser-engine/opencode"
-    }
-    Some(ch) if matches!(ch.as_bytes(), b"dev") => {
-        "https://opencode.ai/update/api/dev/browser-engine/opencode"
-    }
-    Some(ch) if matches!(ch.as_bytes(), b"beta") => "",
-    None => {
-        if cfg!(debug_assertions) {
-            "https://opencode.ai/update/api/dev/browser-engine/opencode"
-        } else {
-            ""
-        }
-    }
-    Some(ch) if matches!(ch.as_bytes(), b"" | b"local") => {
-        if cfg!(debug_assertions) {
-            "https://opencode.ai/update/api/dev/browser-engine/opencode"
-        } else {
-            ""
-        }
-    }
-    Some(_) => panic!(
-        "unknown OPENCODE_RUNE_BUILD_CHANNEL; expected 'dev', 'stable', 'latest', 'beta', or 'local'"
-    ),
-};
-const _: &str = RELEASE_SOURCE;
+// CheapCode has no engine release feed yet: release builds download no browser engine unless
+// `OPENCODE_BROWSER_ENGINE_SOURCE` and `OPENCODE_BROWSER_ENGINE_TRUST` are supplied at build time.
 
 /// Windows, a debug build: `bun apps/browser-engine/scripts/serve.ts` serves a local package here.
 #[cfg(all(windows, debug_assertions))]
 const DEV_SOURCE: &str = "http://127.0.0.1:47981/index.json";
 #[cfg(all(windows, debug_assertions))]
 const DEV_TRUST: &str = "local";
-/// Windows release builds verify every `.exe` and `.dll` against the app's Authenticode signer.
+/// Windows release builds have no default feed or signer; supply the engine env inputs when
+/// CheapCode publishes its own signed engine archives.
 #[cfg(all(windows, not(debug_assertions)))]
-const DEV_SOURCE: &str = RELEASE_SOURCE;
+const DEV_SOURCE: &str = "";
 #[cfg(all(windows, not(debug_assertions)))]
-const DEV_TRUST: &str = "publisher:Anomaly Innovations, Inc https://anoma.ly/";
-/// macOS (arm64 and x64) verifies the engine bundle against the Developer ID team (`SEER_TEAM_ID`).
+const DEV_TRUST: &str = "";
+/// macOS release builds have no default feed or team; supply the engine env inputs when CheapCode
+/// publishes its own signed engine bundles.
 #[cfg(target_os = "macos")]
-const DEV_SOURCE: &str = RELEASE_SOURCE;
+const DEV_SOURCE: &str = "";
 #[cfg(target_os = "macos")]
-const DEV_TRUST: &str = "publisher:5NZ4Q7NXJ4";
-/// Linux x86_64 archives are unsigned; release builds pin `OPENCODE_BROWSER_ENGINE_TRUST` to `sha256:<hex>`.
+const DEV_TRUST: &str = "";
+/// Linux x86_64 archives are unsigned; release builds pin `OPENCODE_BROWSER_ENGINE_SOURCE` and
+/// `OPENCODE_BROWSER_ENGINE_TRUST` to `sha256:<hex>` when CheapCode publishes its own engine.
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-const DEV_SOURCE: &str = RELEASE_SOURCE;
+const DEV_SOURCE: &str = "";
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 const DEV_TRUST: &str = "";
-/// Linux aarch64 archives are unsigned; release builds pin `OPENCODE_BROWSER_ENGINE_TRUST` to `sha256:<hex>`.
+/// Linux aarch64 archives are unsigned; release builds pin `OPENCODE_BROWSER_ENGINE_SOURCE` and
+/// `OPENCODE_BROWSER_ENGINE_TRUST` to `sha256:<hex>` when CheapCode publishes its own engine.
 #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
-const DEV_SOURCE: &str = RELEASE_SOURCE;
+const DEV_SOURCE: &str = "";
 #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
 const DEV_TRUST: &str = "";
 /// Targets without a published engine.

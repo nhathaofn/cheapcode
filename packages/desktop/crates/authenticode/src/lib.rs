@@ -1,5 +1,5 @@
 //! Windows Authenticode verification (`WinVerifyTrust` + fast startup `CryptQueryObject`)
-//! delegating to `rune_update::authenticode`, plus Anomaly Innovations' publisher allowlist.
+//! delegating to `rune_update::authenticode`, plus the build's optional publisher allowlist.
 #![cfg(windows)]
 #![forbid(unsafe_code)]
 
@@ -7,17 +7,21 @@ use std::path::Path;
 
 pub use rune_update::authenticode::{policy_matches, verify_embedded_signer, verify_file};
 
-/// Primary Azure Artifact Signing publisher CN currently emitted on signed releases.
-pub const LEGACY_PUBLISHER: &str = "Anomaly Innovations, Inc https://anoma.ly/";
-/// Clean publisher CN accepted alongside [`LEGACY_PUBLISHER`] during cert rotation.
-pub const CLEAN_PUBLISHER: &str = "Anomaly Innovations, Inc";
-/// All publisher CNs trusted for Anomaly Innovations signed binaries.
-pub const ACCEPTED_PUBLISHERS: &[&str] = &[LEGACY_PUBLISHER, CLEAN_PUBLISHER];
+/// Publisher CNs accepted for signed release binaries, supplied at build time via
+/// `CHEAPCODE_RUNE_WINDOWS_PUBLISHER`. Empty unless the build pins a publisher.
+const BUILD_PUBLISHER: &str = match option_env!("CHEAPCODE_RUNE_WINDOWS_PUBLISHER") {
+    Some(p) => p,
+    None => "",
+};
+pub const ACCEPTED_PUBLISHERS: &[&str] = if BUILD_PUBLISHER.is_empty() {
+    &[]
+} else {
+    &[BUILD_PUBLISHER]
+};
 
-/// Either Anomaly publisher satisfies an Anomaly rule. Other publishers must match exactly.
+/// A publisher satisfies a trust rule only when both are non-empty and match exactly.
 pub fn publisher_matches(actual: &str, expected: &str) -> bool {
-    actual == expected
-        || (ACCEPTED_PUBLISHERS.contains(&expected) && ACCEPTED_PUBLISHERS.contains(&actual))
+    !expected.is_empty() && actual == expected
 }
 
 /// Returns the trusted signer CN of `path` via `WinVerifyTrust`, or why Windows rejected it.

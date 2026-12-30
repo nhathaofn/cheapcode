@@ -12,15 +12,16 @@ diagnostics plus the context needed to reproduce and resolve it.
 
 ## Workflow
 
-1. Check that it is a bug. Read the documentation page for the area at
-   <https://opencode.ai/docs/>. If CheapCode works as documented, tell the user
-   instead of filing an issue.
+1. Check that it is a bug. Read the documentation for the area in the
+   repository README, `packages/desktop/docs`, or the upstream OpenCode
+   documentation at <https://opencode.ai/docs/>. If CheapCode works as
+   documented, tell the user instead of filing an issue.
 2. Search for an existing issue with
-   `gh issue list --repo anomalyco/opencode --state all --search "<keywords>"`.
+   `gh issue list --repo nhathaofn/cheapcode --state all --search "<keywords>"`.
    If one matches, give the user its URL and offer to add their details there
    instead of opening a new one.
 3. Collect the standard diagnostics below. Compare the opencode version with the
-   latest release (`gh release view --repo anomalyco/opencode --json tagName`).
+   latest release (`gh release view --repo nhathaofn/cheapcode --json tagName`).
    If the user is behind, ask them to update and check whether it still happens.
 4. Ask only for missing details that are necessary to reproduce or understand
    impact.
@@ -141,7 +142,7 @@ Examples: `tui: skills dialog crashes outside location provider`,
 Use GitHub CLI from the repository checkout when available:
 
 ```sh
-gh issue create --title "<title>" --body-file <file>
+gh issue create --repo nhathaofn/cheapcode --title "<title>" --body-file <file>
 ```
 
 Write the body to a temporary markdown file first so quoting, newlines, logs,

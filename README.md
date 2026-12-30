@@ -1,64 +1,31 @@
 <p align="center">
-  <a href="https://opencode.ai">
+  <a href="https://github.com/nhathaofn/cheapcode">
     <picture>
       <source srcset=".github/assets/logo-ornate-dark.svg" media="(prefers-color-scheme: dark)">
       <source srcset=".github/assets/logo-ornate-light.svg" media="(prefers-color-scheme: light)">
-      <img src=".github/assets/logo-ornate-light.svg" alt="OpenCode logo">
+      <img src=".github/assets/logo-ornate-light.svg" alt="CheapCode logo">
     </picture>
   </a>
 </p>
-<p align="center">The open source AI coding agent.</p>
-<p align="center">
-  <a href="https://opencode.ai/discord"><img alt="Discord" src="https://img.shields.io/discord/1391832426048651334?style=flat-square&label=discord" /></a>
-  <a href="https://www.npmjs.com/package/@opencode/cli"><img alt="npm" src="https://img.shields.io/npm/v/@opencode/cli?style=flat-square" /></a>
-  <a href="https://github.com/anomalyco/opencode/actions/workflows/release.yml"><img alt="Build status" src="https://img.shields.io/github/actions/workflow/status/anomalyco/opencode/release.yml?style=flat-square&branch=dev" /></a>
-</p>
-
-
-[![OpenCode Terminal UI](screenshot-uk.png)](https://opencode.ai)
+<p align="center">CheapCode — a separate branded fork of the OpenCode CLI/TUI and Rune desktop app.</p>
 
 ---
 
-### Installation
+### About this fork
 
-```bash
-# YOLO
-curl -fsSL https://opencode.ai/v2/install | bash
+CheapCode keeps the OpenCode provider, model, and wire compatibility flow (`WIRE_VERSION = "2.7.0"`, `opencode` provider IDs, `x-opencode-*` headers, `OPENCODE_*` environment variables, `.opencode` config, and `opencode.exe` CLI artifact naming), while isolating CheapCode app data, logs, services, desktop artifacts, and user-visible branding under the `cheapcode` slug.
 
-# Package managers
-npm i -g @opencode/cli@latest      # or bun/pnpm/yarn
-brew install anomalyco/tap/opencode-v2 # macOS and Linux (recommended, always up to date)
-brew install opencode              # macOS and Linux (official brew formula, updated less)
-sudo pacman -S opencode            # Arch Linux (Stable)
-paru -S opencode-beta              # Arch Linux (Latest from AUR)
-mise use -g opencode               # Any OS
-nix run github:anomalyco/opencode  # Nix
-```
+- Desktop app source: [`packages/desktop`](./packages/desktop)
+- CLI/TUI source: [`packages/cli`](./packages/cli)
+- Local desktop development:
+  ```sh
+  bun install
+  bun run dev:desktop
+  ```
+- Local Windows release packaging: see [`packages/desktop/docs/releasing.md`](./packages/desktop/docs/releasing.md)
+- Release builds disable the updater and browser/office engine feeds by default; no OpenCode update endpoint, signing identity, or engine feed is trusted unless CheapCode-owned values are supplied at build time.
 
-> [!TIP]
-> Remove versions older than 0.1.x before installing.
-
-### Desktop App (BETA)
-
-OpenCode is also available as a desktop application. Download it from [opencode.ai/download](https://opencode.ai/download).
-
-| Platform              | Download                           |
-| --------------------- | ---------------------------------- |
-| macOS (Apple Silicon) | `opencode-desktop-mac-arm64.dmg`   |
-| macOS (Intel)         | `opencode-desktop-mac-x64.dmg`     |
-| Windows               | `opencode-desktop-win-x64.exe`     |
-| Linux                 | `.deb`, `.rpm`, or `.AppImage`     |
-
-```bash
-# macOS (Homebrew)
-brew install --cask opencode-desktop
-```
-
-To build OpenCode (Rune) from source or try `dev` desktop builds, see [`packages/desktop`](./packages/desktop).
-
-#### Installation Directory
-
-The install script installs OpenCode to `$HOME/.opencode/bin`.
+The OpenCode provider keeps using upstream OpenCode provider services and documentation links for model/sign-in configuration.
 
 ### Agents
 

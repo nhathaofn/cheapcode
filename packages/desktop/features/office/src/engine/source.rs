@@ -43,33 +43,8 @@ pub const TRUST: &str = match option_env!("OPENCODE_OFFICE_ENGINE_TRUST") {
     None => DEV_TRUST,
 };
 
-const RELEASE_SOURCE: &str = match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
-    Some(ch) if matches!(ch.as_bytes(), b"stable" | b"latest") => {
-        "https://opencode.ai/update/api/latest/office-engine/opencode"
-    }
-    Some(ch) if matches!(ch.as_bytes(), b"dev") => {
-        "https://opencode.ai/update/api/dev/office-engine/opencode"
-    }
-    Some(ch) if matches!(ch.as_bytes(), b"beta") => "",
-    None => {
-        if cfg!(debug_assertions) {
-            "https://opencode.ai/update/api/dev/office-engine/opencode"
-        } else {
-            ""
-        }
-    }
-    Some(ch) if matches!(ch.as_bytes(), b"" | b"local") => {
-        if cfg!(debug_assertions) {
-            "https://opencode.ai/update/api/dev/office-engine/opencode"
-        } else {
-            ""
-        }
-    }
-    Some(_) => panic!(
-        "unknown OPENCODE_RUNE_BUILD_CHANNEL; expected 'dev', 'stable', 'latest', 'beta', or 'local'"
-    ),
-};
-const _: &str = RELEASE_SOURCE;
+// CheapCode has no engine release feed yet: release builds download no office engine unless
+// `OPENCODE_OFFICE_ENGINE_SOURCE` and `OPENCODE_OFFICE_ENGINE_TRUST` are supplied at build time.
 
 #[cfg(all(windows, debug_assertions))]
 const DEV_SOURCE: &str = "http://127.0.0.1:47982/index.json";
@@ -77,22 +52,22 @@ const DEV_SOURCE: &str = "http://127.0.0.1:47982/index.json";
 const DEV_TRUST: &str = "local";
 
 #[cfg(all(windows, not(debug_assertions)))]
-const DEV_SOURCE: &str = RELEASE_SOURCE;
+const DEV_SOURCE: &str = "";
 #[cfg(all(windows, not(debug_assertions)))]
-const DEV_TRUST: &str = "publisher:Anomaly Innovations, Inc https://anoma.ly/";
+const DEV_TRUST: &str = "";
 
 #[cfg(target_os = "macos")]
-const DEV_SOURCE: &str = RELEASE_SOURCE;
+const DEV_SOURCE: &str = "";
 #[cfg(target_os = "macos")]
-const DEV_TRUST: &str = "publisher:5NZ4Q7NXJ4";
+const DEV_TRUST: &str = "";
 
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-const DEV_SOURCE: &str = RELEASE_SOURCE;
+const DEV_SOURCE: &str = "";
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 const DEV_TRUST: &str = "";
 
 #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
-const DEV_SOURCE: &str = RELEASE_SOURCE;
+const DEV_SOURCE: &str = "";
 #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
 const DEV_TRUST: &str = "";
 

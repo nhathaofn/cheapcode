@@ -6,6 +6,8 @@
 
 pub(crate) mod boot;
 #[cfg(not(target_arch = "wasm32"))]
+mod app_icon;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod drive;
 #[cfg(target_os = "windows")]
 pub mod io_trace;
@@ -37,7 +39,9 @@ pub(crate) fn pe_module_base() -> *const u8 {
 }
 pub use boot::{Accepted, FIRST_PATIENCE, First, GRACE, Ready, defer, deferred, initial_server, window_title};
 #[cfg(not(target_arch = "wasm32"))]
-pub use boot::{apply_app_icon, head_start, instance_id, print_version_if_asked, product, unwind_check_if_asked, write_profile};
+pub use app_icon::{apply_app_icon, sync_app_icon};
+#[cfg(not(target_arch = "wasm32"))]
+pub use boot::{head_start, instance_id, print_version_if_asked, product, unwind_check_if_asked, write_profile};
 
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Duration;

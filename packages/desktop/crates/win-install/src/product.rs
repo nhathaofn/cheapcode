@@ -13,7 +13,7 @@ pub const EXE: &str = "CheapCode.exe";
 pub const DLL: &str = "CheapCode.dll";
 /// Display publisher name shown in Apps & features and PE `CompanyName`.
 pub const PUBLISHER: &str = "CheapCode";
-pub const HOMEPAGE: &str = "https://opencode.ai";
+pub const HOMEPAGE: &str = "https://github.com/nhathaofn/cheapcode";
 /// CheapCode's own URL scheme and per-channel AppUserModelIDs.
 pub const CHEAPCODE_SCHEME: &str = "cheapcode";
 pub const STABLE_ID: &str = "ai.cheapcode.desktop";
@@ -189,7 +189,7 @@ impl Product {
             .with_family(FAMILY, Vec::new())
             .with_scheme(&self.scheme)
             .with_companion_dll(DLL)
-            .with_app_artifact("opencode", "desktop")
+            .with_app_artifact("cheapcode", "desktop")
             .with_channels(build_channel, feed_channel)
             .with_publisher(PUBLISHER)
             .with_homepage(HOMEPAGE)

@@ -1,10 +1,12 @@
-//! Windows publisher constant (checked by release verification) and thin `rune_update::windows`
-//! platform / supervisor builders.
+//! Windows publisher constant and thin `rune_update::windows` platform / supervisor builders.
 
 /// Who signs every program and library of a release: the signing certificate's subject name as
-/// `CertGetNameStringW` reads it (`CERT_NAME_SIMPLE_DISPLAY_TYPE`: the CN). The release
-/// workflow's `verify-windows` job reads it from here.
-pub const EXPECTED_PUBLISHER: &str = "Anomaly Innovations, Inc https://anoma.ly/";
+/// `CertGetNameStringW` reads it (`CERT_NAME_SIMPLE_DISPLAY_TYPE`: the CN), supplied at build
+/// time via `CHEAPCODE_RUNE_WINDOWS_PUBLISHER`. Empty unless the build pins a publisher.
+pub const EXPECTED_PUBLISHER: &str = match option_env!("CHEAPCODE_RUNE_WINDOWS_PUBLISHER") {
+    Some(p) => p,
+    None => "",
+};
 
 #[cfg(windows)]
 pub use authenticode::ACCEPTED_PUBLISHERS;

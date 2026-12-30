@@ -1,6 +1,6 @@
-# OpenCode (Rune) (`packages/desktop`)
+# CheapCode (Rune) (`packages/desktop`)
 
-`packages/desktop` in `anomalyco/opencode` houses **OpenCode (Rune)** (`apps/desktop`, `apps/web`, `apps/installer`) and the shared Rust crates (`crates/*`) that any Rune app can embed by git dependency (`git = "https://github.com/anomalyco/opencode"`). All paths below are relative to `packages/desktop/`, and all Cargo and `scripts/*` commands run with `packages/desktop` as the working directory.
+`packages/desktop` in the CheapCode fork (`https://github.com/nhathaofn/cheapcode`) houses **CheapCode (Rune)** (`apps/desktop`, `apps/web`, `apps/installer`) and shared Rust crates (`crates/*`). All paths below are relative to `packages/desktop/`, and all Cargo and `scripts/*` commands run with `packages/desktop` as the working directory.
 
 ## Layout (Progressive Disclosure)
 
@@ -8,12 +8,12 @@ Start at the top and go deeper only when a feature needs lower-level control. Se
 
 - **`plugins/`** (Tier 1 — default): Psychoscript JS plugins (`plugins/*.js`, CommonJS, typed via `plugins/opencode.d.ts`) targeting `opencode-plugin-spec`, hot-reloaded in place with zero Rust edits.
 - **`features/`** (Tier 2): decoupled Rust feature crates (`opencode-feature-*`) with zero cross-feature dependencies and non-generic `&mut dyn *Host` boundaries. Scaffold new plugins or features with `scripts/new-feature.sh` (or `pwsh scripts/new-feature.ps1`).
-- **`crates/`** (Tier 3): shell kernel (`opencode-kernel`), bottom-layer UI design-system foundation (`opencode-ui`, zero `session-view` dependency), headless runtime (`opencode-runtime`), platform/storage/search/i18n/plugin-runtime libraries, and embeddable crates (`session-view` built on `opencode-ui`, `opencode-code-view`, `opencode-pickers`, `opencode-kit`, `rune-parts`, `terminal`, `browser-pane`, `office-preview`, `project-icon`, `hex-client`, `otlp-lite`). Keep `session-view` free of `opencode-desktop`-only window/tab/sidebar assumptions and `opencode-kit` free of app-specific concepts so other Rune apps can embed them directly.
+- **`crates/`** (Tier 3): shell kernel (`opencode-kernel`), bottom-layer UI design-system foundation (`opencode-ui`, zero `session-view` dependency), headless runtime (`opencode-runtime`), platform/storage/search/i18n/plugin-runtime libraries, and embeddable crates (`session-view` built on `opencode-ui`, `opencode-code-view`, `opencode-pickers`, `opencode-kit`, `rune-parts`, `terminal`, `browser-pane`, `office-preview`, `project-icon`, `hex-client`, `otlp-lite`). Keep `session-view` free of `cheapcode-desktop`-only window/tab/sidebar assumptions and `opencode-kit` free of app-specific concepts so other Rune apps can embed them directly.
 - **`apps/`** (Tier 4):
-  - `apps/desktop` (`opencode-desktop`): shared desktop library (`opencode_desktop`) plus thin native binary (`main.rs`), organized into root entry/wiring files and domain folders (`shell/`, `session/`, `workspace/`, `surfaces/`, `dialogs/`, `plugin_host/`, `stories/`). Legacy `App` fields are clustered in `shell/app_state.rs`; new feature state goes in `opencode_kernel::StateSlots` and modal dialogs, Escape layers, commands, and per-frame polls register in `Feature::register`.
-  - `apps/web` (`opencode-web`): thin `wasm32`/WebGPU browser entrypoint depending directly on `opencode-desktop` with zero duplicated `features/*` dependencies.
-  - `apps/installer` (`opencode-rune-setup`): Windows per-user setup bootstrapper.
-  - `apps/desktop-thin` + `apps/desktop-library`: a packaged Windows build is a thin `opencode-desktop.exe` that loads the app from `opencode-desktop.dll` beside it (`apps/installer/scripts/package.ps1`); `cargo run` and the other platforms build the one-file exe of `apps/desktop`.
+  - `apps/desktop` (`cheapcode-desktop`): shared desktop library (`cheapcode_desktop`) plus thin native binary (`main.rs`), organized into root entry/wiring files and domain folders (`shell/`, `session/`, `workspace/`, `surfaces/`, `dialogs/`, `plugin_host/`, `stories/`). Legacy `App` fields are clustered in `shell/app_state.rs`; new feature state goes in `opencode_kernel::StateSlots` and modal dialogs, Escape layers, commands, and per-frame polls register in `Feature::register`.
+  - `apps/web` (`cheapcode-web`): thin `wasm32`/WebGPU browser entrypoint depending directly on `cheapcode-desktop` with zero duplicated `features/*` dependencies.
+  - `apps/installer` (`cheapcode-setup`): Windows per-user setup bootstrapper.
+  - `apps/desktop-thin` + `apps/desktop-library`: a packaged Windows build is a thin `CheapCode.exe` that loads the app from `CheapCode.dll` beside it (`apps/installer/scripts/package.ps1`); `cargo run` and the other platforms build the one-file exe of `apps/desktop`.
   - `apps/browser-engine` (`opencode-browser-engine`): standalone out-of-process CEF sidecar bundle, excluded from the Cargo workspace in workspace root `Cargo.toml` (`packages/desktop/Cargo.toml`).
   - `apps/office-engine` (`opencode-office-engine`): standalone lazy-downloaded BetterOffice + Vello sidecar binary (using `crates/office-preview` and `crates/office-protocol`), excluded from the Cargo workspace in workspace root `Cargo.toml` (`packages/desktop/Cargo.toml`).
 
@@ -27,10 +27,16 @@ Application code only. This workspace (`packages/desktop`) has no automated test
 - Don't spend time writing, fixing or running tests. Verify a change by building and running the app (`--fixture`, a story, or live).
 - Stories and `--fixture` are app features for looking at the app, not tests: don't turn them into assertions.
 
+## Fork defaults
+
+- Release builds disable the updater and browser/office engine feeds unless CheapCode-owned feeds and trust are supplied at build time: `CHEAPCODE_RUNE_UPDATE_FEED`, `CHEAPCODE_RUNE_WINDOWS_PUBLISHER`, `CHEAPCODE_RUNE_MAC_TEAM`, `OPENCODE_BROWSER_ENGINE_SOURCE`, `OPENCODE_BROWSER_ENGINE_TRUST`, `OPENCODE_BROWSER_CEF_TRUST`, `OPENCODE_OFFICE_ENGINE_SOURCE`, and `OPENCODE_OFFICE_ENGINE_TRUST`. Debug builds may use `OPENCODE_RUNE_UPDATE_FEED`.
+- `ENGINE_REVISION = 77` and `OFFICE_ENGINE_REVISION = 15` match the published upstream engine binaries; engine input files are pinned to the matching upstream commit in `scripts/guardrails/*-inputs.txt`.
+- The egress feature flag is default-on in every channel.
+
 ## Working here
 
 - **Before opening a PR (cheap guardrails, not while iterating):** run `scripts/guardrails.sh` (macOS/Linux/Git Bash) or `pwsh scripts/guardrails.ps1` (Windows PowerShell). Requires Bun or Node.js 18+ (no Python), runs the 14 checks in `scripts/guardrails/run.mjs`, and exits non-zero on any failure. Full rule list and conventions live in [`ARCHITECTURE.md`](ARCHITECTURE.md):
-  - `scripts/arch-check.sh`: enforces resolved transitive downward crate layers and zero cycles (`cargo metadata`), zero cross-feature deps, core-crate isolation (temporary exceptions in `scripts/arch-check-exceptions.txt`), core/feature `#![forbid(unsafe_code)]` (including `opencode-platform` and `opencode-plugin-spec`), `<= 10` root `.rs` files in `apps/desktop/src/`, `struct App` `<= 94` effective fields (counting through `shell/app_state.rs` and any `Tracked` wrappers), `apps/web` depending directly on `opencode-desktop` with zero duplicated `features/*` deps, zero automated tests (`#[test]`, `#[cfg(...test...)]`, `tests.rs`, `*_tests.rs`, `*_test.rs`, `tests/`), hard `<= 800`-line cap in `apps/desktop/`, `features/`, and hand-written workspace `crates/`, zero `use crate::*;` wildcards in `apps/desktop/src/`, `opencode-feature-*` naming, workspace manifest completeness, a single `anomalyco/rune` rev pin, and CommonJS built-in Psychoscript JS plugins (no ESM `import`/`export`).
+  - `scripts/arch-check.sh`: enforces resolved transitive downward crate layers and zero cycles (`cargo metadata`), zero cross-feature deps, core-crate isolation (temporary exceptions in `scripts/arch-check-exceptions.txt`), core/feature `#![forbid(unsafe_code)]` (including `opencode-platform` and `opencode-plugin-spec`), `<= 10` root `.rs` files in `apps/desktop/src/`, `struct App` `<= 94` effective fields (counting through `shell/app_state.rs` and any `Tracked` wrappers), `apps/web` depending directly on `cheapcode-desktop` with zero duplicated `features/*` deps, zero automated tests (`#[test]`, `#[cfg(...test...)]`, `tests.rs`, `*_tests.rs`, `*_test.rs`, `tests/`), hard `<= 800`-line cap in `apps/desktop/`, `features/`, and hand-written workspace `crates/`, zero `use crate::*;` wildcards in `apps/desktop/src/`, `opencode-feature-*` naming, workspace manifest completeness, a single `anomalyco/rune` rev pin, and CommonJS built-in Psychoscript JS plugins (no ESM `import`/`export`).
   - `scripts/file-size.sh`: repo-wide line-count monitor and 1,500-line ratchet across every tracked `.rs` file under `apps/`, `crates/`, and `features/` (including `apps/web/`, `apps/installer/`, `apps/browser-engine/`, `crates/browser-pane/`, and generated files outside `arch-check.sh` Rule 8); warns `> 800`, errors `> 1500` unless ratcheted in `scripts/file-size-exceptions.txt`.
   - `scripts/folder-shape.sh`: enforces prefix-family subfolders and folder breadth (`> 40` warn, `> 60` error).
   - `scripts/dialog-size.sh`: every dialog takes an `opencode_ui::dialog::DialogSize` preset (re-exported as `session_view::dialog::DialogSize`; `Normal` 480 × 368, `Large` 680 × 600, `XLarge` 880 × 680; `opencode_ui::widgets::{sized, sized_modal}`, re-exported as `crate::widgets` in `apps/desktop`), never its own width or height.
@@ -41,7 +47,7 @@ Application code only. This workspace (`packages/desktop`) has no automated test
 - **Slow / compile checks (run separately):**
   - `scripts/clippy.sh`: zero clippy diagnostics (`-D warnings`) across the workspace and each feature set that compiles different code.
   - `cargo check -p session-view --examples`: keep `session-view`'s standalone examples building.
-  - `pwsh scripts/web.ps1 -Check`: checks the `wasm32` browser build (`opencode-web`) and runs `scripts/web-clock.ts` to keep `std::time::Instant` and `SystemTime::now` out of the browser build.
+  - `pwsh scripts/web.ps1 -Check`: checks the `wasm32` browser build (`cheapcode-web`) and runs `scripts/web-clock.ts` to keep `std::time::Instant` and `SystemTime::now` out of the browser build.
 - Fast local loop & profiles: `scripts/dev-fast.sh` / `pwsh scripts/dev-fast.ps1` with Psychoscript JS `--plugin-hot` (see [`docs/fast-builds.md`](docs/fast-builds.md)); macOS `.app` install via `apps/desktop/scripts/dev.sh` (`apps/desktop/scripts/bundle.sh` / `scripts/mac-app`).
 - Convention: keep personal paths (`/Users/<real-name>`), tailnet hostnames (`*.ts.net`, except `*.example.ts.net`), real session IDs, and credentials out of code, scripts, and commits.
 
@@ -101,7 +107,7 @@ Keep real OS private memory `<= 200 MB` active (`~100 MB` idle) across Windows `
 
 ## Rust best practices
 
-Write low-bloat, allocation-disciplined, strict-provenance Rust across desktop, `wasm32` (`opencode-web`), and sidecars. See [`docs/rust-best-practices.md`](docs/rust-best-practices.md) for full patterns and before/after examples:
+Write low-bloat, allocation-disciplined, strict-provenance Rust across desktop, `wasm32` (`cheapcode-web`), and sidecars. See [`docs/rust-best-practices.md`](docs/rust-best-practices.md) for full patterns and before/after examples:
 
 - **Compile & codegen:** split `>= 15`-line generic `impl Into/AsRef` entrypoints into thin `#[inline]` shells + non-generic inner functions, erase chunked `<R: Read, W: Write>` engines to `&mut dyn Read` / `&mut dyn Write`, outline slow paths with `#[cold] #[inline(never)]`, `Box::pin` large cold sub-futures, and put `#[track_caller]` on `Index`/invariant helpers.
 - **Layout & allocations:** keep `Result<T, E> <= 16 B` and hot enums `<= 128 B` by boxing cold payloads (locking with `#[cfg(target_pointer_width = "64")]` and updating `retained_bytes()` + `shell/perf/breakdown/`), freeze immutable tails to `Box<str>` / `Box<[T]>` / `Arc<str>` / `Arc<[T]>`, reuse buffers via `clone_from` + `shrink_to`, pack optional indices as `Option<NonZeroU32>`, compact via `Vec::retain`, and use lazy `_else` thunks.

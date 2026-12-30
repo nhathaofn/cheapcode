@@ -20,8 +20,10 @@
      colour under the status bar (the app keeps its content inside the safe area), and no launch
      image: iOS shows the window's colour until the first frame. -->
 <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<link rel="icon" type="image/png" sizes="96x96" href="icons/favicon-96.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32-dark.png" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="96x96" href="icons/favicon-96.png" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/png" sizes="96x96" href="icons/favicon-96-dark.png" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#080808">

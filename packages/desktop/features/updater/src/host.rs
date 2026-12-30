@@ -242,6 +242,7 @@ enum HostGate {
     Policy(Decision),
     PackageManaged,
     EnvDisabled,
+    Unconfigured,
 }
 
 impl HostGate {
@@ -254,11 +255,15 @@ impl HostGate {
             Self::Policy(decision) => decision_str(decision),
             Self::PackageManaged => "package_managed",
             Self::EnvDisabled => "env_disabled",
+            Self::Unconfigured => "unconfigured",
         }
     }
 }
 
 fn eval_host_gate(decision: Decision) -> HostGate {
+    if !config::updater_configured() {
+        return HostGate::Unconfigured;
+    }
     if !decision.allowed() || decision == Decision::OptedIn {
         return HostGate::Policy(decision);
     }
@@ -322,7 +327,7 @@ pub fn diagnostic_snapshot(s: &dyn UpdaterHost) -> DiagnosticSnapshot {
         auto_check: crate::auto_check_enabled(),
         install_on_quit: crate::install_on_quit_enabled(),
         supports_install_on_quit: cfg!(any(target_os = "macos", windows)),
-        custom_feed_configured: config::debug_feed().is_some(),
+        custom_feed_configured: config::updater_configured(),
     };
     if let Some(service) = s.updater().service_ref() {
         let service = service.borrow();
@@ -363,6 +368,7 @@ fn log_suppressed_once(gate: HostGate) {
         }
         HostGate::PackageManaged => "package-managed install (Nix)",
         HostGate::EnvDisabled => "disabled via OPENCODE_DISABLE_AUTOUPDATE",
+        HostGate::Unconfigured => "no update feed configured for this build",
         HostGate::Policy(_) => return,
     };
     if !LOGGED.swap(true, Ordering::Relaxed) {

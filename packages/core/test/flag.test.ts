@@ -31,10 +31,11 @@ const document = (experimental?: ConstructorParameters<typeof ConfigExperimental
   })
 
 // Build defaults and both wildcards leave opt-in flags off.
-const every = (state: Flag.State): Record<Flag.Key, Flag.State> => ({
+const every = (state: Flag.State, egress: Flag.State = state): Record<Flag.Key, Flag.State> => ({
   ...Record.map(ConfigFlag.registry, () => state),
   todo: { enabled: false, source: "default" },
   model_speeds: { enabled: false, source: "default" },
+  egress,
 })
 
 describe("Flag.resolve", () => {
@@ -44,7 +45,23 @@ describe("Flag.resolve", () => {
     ["latest", false],
     ["unknown", false],
   ] as const)("applies %s build defaults", (channel, enabled) => {
-    expect(Flag.resolve({ entries: [], channel })).toEqual(every({ enabled, source: "default" }))
+    expect(Flag.resolve({ entries: [], channel })).toEqual(
+      every({ enabled, source: "default" }, { enabled: true, source: "default" }),
+    )
+  })
+
+  test("egress defaults to on in every build channel and follows overrides", () => {
+    for (const channel of ["local", "dev", "latest", "unknown"] as const) {
+      expect(Flag.resolve({ entries: [], channel }).egress).toEqual({ enabled: true, source: "default" })
+      expect(Flag.resolve({ entries: [], channel, overrides: "-egress" }).egress).toEqual({
+        enabled: false,
+        source: "env",
+      })
+      expect(Flag.resolve({ entries: [document({ egress: false })], channel }).egress).toEqual({
+        enabled: false,
+        source: "config",
+      })
+    }
   })
 
   test.each(["todo", "model_speeds"] as const)(
@@ -184,7 +201,7 @@ describe("Flag.resolve", () => {
       Flag.resolve({ entries: [global, document({ subagent_depth: 2, full_codemode: false })], channel: "latest" }),
     ).toEqual({ ...every({ enabled: true, source: "config" }), full_codemode: { enabled: false, source: "config" } })
     expect(Flag.resolve({ entries: [global, document({ all_flags: false })], channel: "latest" })).toEqual(
-      every({ enabled: false, source: "default" }),
+      every({ enabled: false, source: "default" }, { enabled: true, source: "default" }),
     )
     expect(
       Flag.resolve({ entries: [document({ full_codemode: false }), document({ all_flags: true })], channel: "latest" }),

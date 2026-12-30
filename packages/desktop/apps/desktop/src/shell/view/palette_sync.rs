@@ -55,6 +55,8 @@ pub(crate) fn sync_window_palette(s: &App, cx: &Cx<App>) -> WindowPalette {
         slot.a11y_active.set(a11y_active);
     }
     opencode_ui::style::set_a11y_active(a11y_active);
+    #[cfg(not(target_arch = "wasm32"))]
+    crate::launch::sync_app_icon(cx.system_dark());
     sync_window_palette_inner(s, cx, None)
 }
 

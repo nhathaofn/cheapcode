@@ -4,8 +4,9 @@ export * as ConfigFlag from "./flag.js"
 export const wildcard = "all"
 
 /**
- * Flags default to on in local and dev builds and off in releases, except for `optInOnly` flags, which must be
- * named explicitly in `experimental.<key>` or `OPENCODE_FLAGS`. Read a flag with Core's `Flag.enabled("<key>")`.
+ * Flags default to on in local and dev builds and off in releases, except for `defaultOn` flags, which stay on in
+ * every channel, and `optInOnly` flags, which must be named explicitly in `experimental.<key>` or
+ * `OPENCODE_FLAGS`. Read a flag with Core's `Flag.enabled("<key>")`.
  */
 export const registry = {
   todo: "Enable the experimental todowrite tool. Off by default in every build, including local and dev; opt in with OPENCODE_FLAGS=todo or experimental.todo: true.",
@@ -56,6 +57,9 @@ export type Key = keyof typeof registry
 export const ui: readonly Key[] = ["egress", "full_codemode", "mcp_apps", "sidebar_multi_select", "side_threads"]
 
 export const optInOnly: ReadonlySet<Key> = new Set(["todo", "model_speeds"])
+
+/** Flags that default to on in every channel, including release builds, unless overridden. */
+export const defaultOn: ReadonlySet<Key> = new Set(["egress"])
 
 /** Flags that stay off outside local and dev builds, whatever `OPENCODE_FLAGS` or config say. */
 export const localOnly: ReadonlySet<Key> = new Set()

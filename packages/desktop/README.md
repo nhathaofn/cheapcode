@@ -8,10 +8,10 @@
   </a>
 </p>
 
-<h3 align="center">OpenCode (Rune)</h3>
+<h3 align="center">CheapCode (Rune)</h3>
 
 <p align="center">
-  OpenCode Desktop, rewritten from scratch in Rust on <a href="https://github.com/anomalyco/rune">Rune</a>.<br>
+  CheapCode desktop, a fork of OpenCode Desktop built in Rust on <a href="https://github.com/anomalyco/rune">Rune</a>.<br>
   10–100× faster and lighter. Native on macOS, Windows, and Linux — and the same app in the browser over WebGPU.
 </p>
 
@@ -29,18 +29,11 @@
   </picture>
 </p>
 
-## Try the `dev` build
+## Build locally
 
-No Electron, no DOM, no Chromium at startup. Download the latest `dev` build:
+This fork does not assume an OpenCode download or update feed. The updater and engine feeds are disabled by default in release builds unless CheapCode-owned feeds and signing trust are configured at build time (see [docs/releasing.md](docs/releasing.md)).
 
-| Platform | Download (`dev`) |
-| --- | --- |
-| **macOS** | [Apple Silicon (`.dmg`)](https://opencode.ai/update/api/dev/desktop/opencode/opencode-desktop-mac-arm64.dmg) · [Intel (`.dmg`)](https://opencode.ai/update/api/dev/desktop/opencode/opencode-desktop-mac-x64.dmg) |
-| **Windows** | [x64 setup](https://opencode.ai/update/api/dev/desktop/opencode/opencode-desktop-win-x64.exe) · [arm64 setup](https://opencode.ai/update/api/dev/desktop/opencode/opencode-desktop-win-arm64.exe) |
-| **Linux x64** | [AppImage](https://opencode.ai/update/api/dev/desktop/opencode/opencode-desktop-linux-x86_64.AppImage) · [DEB](https://opencode.ai/update/api/dev/desktop/opencode/opencode-desktop-linux-amd64.deb) · [RPM](https://opencode.ai/update/api/dev/desktop/opencode/opencode-desktop-linux-x86_64.rpm) |
-| **Linux arm64** | [AppImage](https://opencode.ai/update/api/dev/desktop/opencode/opencode-desktop-linux-arm64.AppImage) · [DEB](https://opencode.ai/update/api/dev/desktop/opencode/opencode-desktop-linux-arm64.deb) · [RPM](https://opencode.ai/update/api/dev/desktop/opencode/opencode-desktop-linux-aarch64.rpm) |
-
-<sub>Set <code>chmod +x</code> on Linux AppImage files. macOS, Windows, and Linux AppImage <code>dev</code> builds (blue **OpenCode Dev** app) auto-update in the background. Want to test a pull request alongside <code>dev</code>? See <a href="docs/trying-opencode-rune.md">docs/trying-opencode-rune.md</a>. Release channels and signing: <a href="docs/releasing.md">docs/releasing.md</a>.</sub>
+From the repository root, `bun run dev:desktop` starts the desktop app from source. From `packages/desktop`, run `cargo run -p cheapcode-desktop -- --live`.
 
 ## What's inside
 
@@ -66,7 +59,7 @@ Run all `cargo` and `scripts/*` commands below with `packages/desktop` as the wo
 
 ```sh
 cd packages/desktop
-cargo run -p opencode-desktop -- --live
+cargo run -p cheapcode-desktop -- --live
 ```
 
 For fast local iteration (skips debuginfo, Office fonts, and standalone story modules, and enables Psychoscript JS `--plugin-hot` live reload):
@@ -83,7 +76,7 @@ To scaffold a new Psychoscript JS plugin (`plugins/<id>/`) or decoupled Rust fea
 | Target | Command |
 | --- | --- |
 | **Standalone `session-view` playground** (no server) | `cargo run -p session-view --example read_only` |
-| **Local macOS `.app`** (`~/Applications/OpenCode (Rune).app`) | `apps/desktop/scripts/dev.sh` (or `--release`) |
+| **Local macOS `.app`** (`~/Applications/CheapCode Dev.app`) | `apps/desktop/scripts/dev.sh` (or `--release`) |
 | **Browser `wasm32`/WebGPU** (`apps/web`) | `pwsh scripts/web.ps1` |
 
 > **Release builds:** `--profile release` is what ships — fat LTO, one codegen unit, plus the PGO profiles in `apps/desktop/pgo/` via `pwsh apps/desktop/scripts/release.ps1` (Windows x64) and `apps/desktop/scripts/build-app.sh` (Apple Silicon macOS). A plain `cargo build --release` omits the PGO profile and takes 25–60 minutes and ~10 GB RAM for one `rustc`. Use `--profile release-quick` or `--profile release-thin` for fast optimized iteration ([docs/fast-builds.md](docs/fast-builds.md)).
@@ -105,7 +98,7 @@ Organized by **progressive disclosure** across four tiers: start at Tier 1 and s
 | **Tier 1** | `plugins/*` | Built-in Psychoscript JS plugins (panels, dialogs, commands, server sources); hot-reloads without touching Rust |
 | **Tier 2** | `features/*` | Decoupled Rust feature crates (`opencode-feature-*`) with zero cross-feature deps and non-generic `&mut dyn *Host` boundaries |
 | **Tier 3** | `crates/*` | Shell kernel (`opencode-kernel`), UI foundation (`opencode-ui`), headless runtime (`opencode-runtime`), platform/storage/search/i18n/plugin-runtime libraries, and embeddable crates (`session-view`, `opencode-code-view`, `opencode-kit`, `rune-parts`, `terminal`, `browser-pane`, `office-preview`, `project-icon`, `hex-client`, `otlp-lite`) |
-| **Tier 4** | `apps/*` | Host shells and packaging: `apps/desktop` (`opencode-desktop` lib + native bin), `apps/web` (`opencode-web` wasm32/WebGPU), `apps/installer` (`opencode-rune-setup`), and `apps/browser-engine` (on-demand CEF sidecar, excluded from workspace) |
+| **Tier 4** | `apps/*` | Host shells and packaging: `apps/desktop` (`cheapcode-desktop` lib + native bin), `apps/web` (`cheapcode-web` wasm32/WebGPU), `apps/installer` (`cheapcode-setup`), and `apps/browser-engine` (on-demand CEF sidecar, excluded from workspace) |
 
 <details>
 <summary><strong>Embedding <code>session-view</code> in another Rune app</strong></summary>

@@ -1,5 +1,5 @@
-//! OpenCode-specific `rune_update` configuration: dual-protocol `AnomalyFeed`
-//! (`anoma.ly/release` and `opencode.ai/update`), trust policies, and host hooks.
+//! CheapCode-specific `rune_update` configuration: dual-protocol `AnomalyFeed`
+//! (legacy release index and `/update` APIs), trust policies, and host hooks.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -8,7 +8,13 @@ use rune_update::config::{
     DEFAULT_CHECK_INTERVAL, DEFAULT_INITIAL_DELAY, DEFAULT_MANIFEST_TIMEOUT,
     UpdaterConfig as RuneUpdaterConfig,
 };
-const DEFAULT_SERVICE_URL: &str = "https://opencode.ai/update";
+/// Optional compile-time update feed URL (`CHEAPCODE_RUNE_UPDATE_FEED`). Without it, and
+/// without a debug-only `OPENCODE_RUNE_UPDATE_FEED`, the updater stays disabled and makes no
+/// network requests.
+const BUILD_FEED: &str = match option_env!("CHEAPCODE_RUNE_UPDATE_FEED") {
+    Some(url) => url,
+    None => "",
+};
 use rune_update::feed::{AnomalyFeed, AnomalyProtocol, Feed, allowed_update_url, is_loopback_http};
 use rune_update::hooks::{ExternalOpen, ProfileLease, UpdateHooks};
 use rune_update::model::BuildChannel;
@@ -24,7 +30,12 @@ pub const TEAM_BUNDLE_ID: &str = match option_env!("OPENCODE_RUNE_BUILD_CHANNEL"
     _ => "ai.cheapcode.desktop.dev",
 };
 
-const MAC_SIGNING_TEAM: &str = "5NZ4Q7NXJ4";
+/// macOS Developer ID team used to verify signed updates, supplied at build time via
+/// `CHEAPCODE_RUNE_MAC_TEAM`. Empty unless the build pins a team.
+const MAC_SIGNING_TEAM: &str = match option_env!("CHEAPCODE_RUNE_MAC_TEAM") {
+    Some(team) => team,
+    None => "",
+};
 pub(crate) const LEGACY_ENV_PREFIX: &str = "OPENCODE_UPDATE";
 const HELPER_PREFIX: &str = "cheapcode-update-helper-";
 
@@ -163,7 +174,17 @@ pub(crate) fn is_nix_install() -> bool {
 }
 
 pub(crate) fn active_service_url() -> String {
-    debug_feed().unwrap_or_else(|| DEFAULT_SERVICE_URL.to_owned())
+    debug_feed()
+        .or_else(|| {
+            let url = BUILD_FEED.trim();
+            (!url.is_empty()).then(|| url.to_owned())
+        })
+        .unwrap_or_default()
+}
+
+/// Whether an update feed is configured for this build (compile-time or debug-only env).
+pub(crate) fn updater_configured() -> bool {
+    !active_service_url().trim().is_empty()
 }
 
 fn is_unified_service(service_base: &str) -> bool {
@@ -171,20 +192,12 @@ fn is_unified_service(service_base: &str) -> bool {
         return false;
     };
     let without_qf = rest.split(['?', '#']).next().unwrap_or_default();
-    let (authority, path) = match without_qf.find('/') {
-        Some(idx) => (&without_qf[..idx], &without_qf[idx..]),
-        None => (without_qf, ""),
+    let path = match without_qf.find('/') {
+        Some(idx) => &without_qf[idx..],
+        None => "",
     };
-    let host = authority
-        .strip_prefix('[')
-        .and_then(|s| s.split_once(']').map(|(h, _)| h))
-        .unwrap_or_else(|| authority.split(':').next().unwrap_or_default());
-    let is_opencode_host = host.eq_ignore_ascii_case("opencode.ai")
-        || (host.len() > ".opencode.ai".len()
-            && host.as_bytes()[host.len() - ".opencode.ai".len()..]
-                .eq_ignore_ascii_case(b".opencode.ai"));
     let trimmed_path = path.trim_end_matches('/');
-    is_opencode_host || trimmed_path.ends_with("/update") || trimmed_path.ends_with("/api")
+    trimmed_path.ends_with("/update") || trimmed_path.ends_with("/api")
 }
 
 fn effective_build_channel() -> &'static str {
@@ -259,7 +272,7 @@ pub(crate) fn build_updater_config() -> RuneUpdaterConfig {
     let feed_ch = feed_channel_for(&service, effective_build_channel());
     let version = crate::build_version();
     let user_agent = format!(
-        "opencode/{}/{version}/desktop",
+        "cheapcode/{}/{version}/desktop",
         wire_channel_for(&service, &feed_ch)
     );
     let loopback_debug = cfg!(debug_assertions) && is_loopback_http(&service);
@@ -301,7 +314,7 @@ pub(crate) fn build_updater_config() -> RuneUpdaterConfig {
     let mac_team = {
         #[cfg(target_os = "macos")]
         {
-            if loopback_debug && debug_skip_gatekeeper() {
+            if MAC_SIGNING_TEAM.trim().is_empty() || (loopback_debug && debug_skip_gatekeeper()) {
                 MacTeamPolicy::Disabled
             } else {
                 MacTeamPolicy::TeamId(MAC_SIGNING_TEAM.to_owned())
@@ -310,14 +323,18 @@ pub(crate) fn build_updater_config() -> RuneUpdaterConfig {
         #[cfg(not(target_os = "macos"))]
         {
             let _ = loopback_debug;
-            MacTeamPolicy::TeamId(MAC_SIGNING_TEAM.to_owned())
+            if MAC_SIGNING_TEAM.trim().is_empty() {
+                MacTeamPolicy::Disabled
+            } else {
+                MacTeamPolicy::TeamId(MAC_SIGNING_TEAM.to_owned())
+            }
         }
     };
 
     let windows_publisher = {
         #[cfg(windows)]
         {
-            if loopback_debug {
+            if loopback_debug || crate::windows::ACCEPTED_PUBLISHERS.is_empty() {
                 WindowsPublisherPolicy::Disabled
             } else {
                 WindowsPublisherPolicy::AnyOf(
@@ -330,11 +347,16 @@ pub(crate) fn build_updater_config() -> RuneUpdaterConfig {
         }
         #[cfg(not(windows))]
         {
-            WindowsPublisherPolicy::AnyOf(vec![crate::windows::EXPECTED_PUBLISHER.to_owned()])
+            let _ = loopback_debug;
+            if crate::windows::EXPECTED_PUBLISHER.trim().is_empty() {
+                WindowsPublisherPolicy::Disabled
+            } else {
+                WindowsPublisherPolicy::AnyOf(vec![crate::windows::EXPECTED_PUBLISHER.to_owned()])
+            }
         }
     };
 
-    // Keep Ed25519 verification disabled until Anomaly embeds a real verifying public key so
+    // Keep Ed25519 verification disabled until CheapCode embeds a real verifying public key so
     // enabling manifest signing server-side never bricks installed clients.
     cfg.trust = TrustPolicy {
         ed25519_public_keys: Vec::new(),
@@ -354,7 +376,7 @@ pub(crate) fn build_feed(service: &str, feed_channel: &str) -> Arc<dyn Feed> {
     } else {
         AnomalyProtocol::Auto
     };
-    Arc::new(AnomalyFeed::new(service, "opencode", artifact, feed_channel).with_protocol(protocol))
+    Arc::new(AnomalyFeed::new(service, "cheapcode", artifact, feed_channel).with_protocol(protocol))
 }
 
 /// Parses a raw `rune-update` apply-failure string (`"Could not install <ver>: <why>"` on

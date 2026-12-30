@@ -104,19 +104,19 @@ Host shells, installer, and sidecar binary.
 
 | Path | Crate | Scope |
 | --- | --- | --- |
-| `apps/desktop` | `opencode-desktop` | Shared desktop library (`opencode_desktop`) plus thin native binary (`src/main.rs`) |
-| `apps/web` | `opencode-web` | Thin `wasm32`/WebGPU browser entrypoint depending directly on `opencode-desktop` (`src/lib.rs`, `src/web.rs`, `src/browser_history.rs`) with zero duplicated `features/*` dependencies |
-| `apps/installer` | `opencode-rune-setup` | Windows per-user setup bootstrapper |
-| `apps/desktop-thin` | `opencode-desktop-thin` | The exe of a packaged Windows build (`opencode-desktop.exe` in an install): loads the app from the library beside it. Windows Defender checks a new exe before its first process exists at 30-36 ms per MiB, and a library not at all |
-| `apps/desktop-library` | `opencode-desktop-library` | `opencode-desktop` as a library (`opencode-desktop.dll` in an install): `apps/desktop/src/main.rs` with an export in place of `main`. Empty off Windows |
+| `apps/desktop` | `cheapcode-desktop` | Shared desktop library (`cheapcode_desktop`) plus thin native binary (`src/main.rs`) |
+| `apps/web` | `cheapcode-web` | Thin `wasm32`/WebGPU browser entrypoint depending directly on `cheapcode-desktop` (`src/lib.rs`, `src/web.rs`, `src/browser_history.rs`) with zero duplicated `features/*` dependencies |
+| `apps/installer` | `cheapcode-setup` | Windows per-user setup bootstrapper |
+| `apps/desktop-thin` | `cheapcode-desktop-thin` | The exe of a packaged Windows build (`CheapCode.exe` in an install): loads the app from the library beside it. Windows Defender checks a new exe before its first process exists at 30-36 ms per MiB, and a library not at all |
+| `apps/desktop-library` | `cheapcode-desktop-library` | `cheapcode-desktop` as a library (`CheapCode.dll` in an install): `apps/desktop/src/main.rs` with an export in place of `main`. Empty off Windows |
 | `apps/browser-engine` | `opencode-browser-engine` | Standalone out-of-process CEF sidecar bundle (`OpenCode Browser Engine`), excluded from the Cargo workspace in workspace root `Cargo.toml` (`packages/desktop/Cargo.toml`) |
 
 Inside `apps/desktop/src/`:
 
 ```text
 apps/desktop/src/
-├── lib.rs          # Shared library root (`opencode_desktop`), fonts, AppSpec/rune_app, `run_native()`, and wasm32 `web_api`
-├── main.rs         # Thin native binary (`#[global_allocator]` + `opencode_desktop::run_native()`)
+├── lib.rs          # Shared library root (`cheapcode_desktop`), fonts, AppSpec/rune_app, `run_native()`, and wasm32 `web_api`
+├── main.rs         # Thin native binary (`#[global_allocator]` + `cheapcode_desktop::run_native()`)
 ├── app.rs          # `pub struct App` (ratcheted <= 94 effective fields across `app.rs` and `shell/app_state.rs`), launch/fixture/live loading, shortcuts, `App::rest`
 ├── tick.rs         # 4-phase per-frame `poll` (Ingest -> Derive -> React -> Persist), `setup`, and `visibility`
 ├── kernel.rs       # `AppEnv`/`AppFeedback`/`AppOverlays` impls, `Feature` wiring, core slots/overlays/Escape/commands
@@ -210,9 +210,9 @@ Dependencies flow strictly downward so the workspace stays wide and shallow for 
 ```mermaid
 flowchart TB
   subgraph T4["Tier 4: apps/"]
-    WEB["apps/web<br/>(opencode-web, wasm32)"]
-    DESKTOP["apps/desktop<br/>(opencode-desktop lib + bin)"]
-    INSTALLER["apps/installer<br/>(opencode-rune-setup)"]
+    WEB["apps/web<br/>(cheapcode-web, wasm32)"]
+    DESKTOP["apps/desktop<br/>(cheapcode-desktop lib + bin)"]
+    INSTALLER["apps/installer<br/>(cheapcode-setup)"]
   end
 
   subgraph T2["Tier 2: features/ (no cross-feature deps)"]
@@ -311,7 +311,7 @@ pwsh scripts/guardrails.ps1   # Windows PowerShell
 3. **Core crate `#![forbid(unsafe_code)]` (Rule 3):** `crates/opencode-kernel`, `crates/opencode-pickers`, `crates/opencode-platform`, `crates/opencode-plugin-spec`, `crates/opencode-runtime`, `crates/opencode-search`, and `crates/opencode-ui` must declare `#![forbid(unsafe_code)]` in `src/lib.rs` (outside comments).
 4. **`apps/desktop/src/` root breadth (Rule 4):** at most `10` tracked top-level `.rs` files in `apps/desktop/src/`; domains live in subfolders.
 5. **`struct App` effective field-count ratchet (Rule 5):** `pub struct App` in `apps/desktop/src/app.rs` is capped at `<= 94` effective fields (`APP_FIELD_CEILING = 94`; ceilings only go down), expanding plain field-cluster wrapper structs in `apps/desktop/src/shell/app_state.rs` (and any other `apps/desktop/src` struct holding `Tracked<...>` fields) so moving fields into wrappers cannot bypass the ceiling. New per-window feature state belongs in `opencode_kernel::StateSlots` or a Psychoscript JS plugin.
-6. **Unified web library (Rule 6):** verified from `cargo metadata` — `opencode-web` (`apps/web/Cargo.toml`) must have a direct normal dependency on `opencode-desktop` and must not duplicate any `features/*` dependencies.
+6. **Unified web library (Rule 6):** verified from `cargo metadata` — `cheapcode-web` (`apps/web/Cargo.toml`) must have a direct normal dependency on `cheapcode-desktop` and must not duplicate any `features/*` dependencies.
 7. **Zero automated tests (Rule 7):** no `#[test]` or `#[cfg(...test...)]` (outside comments/strings) and no tracked test file paths (`tests.rs`, `*_tests.rs`, `*_test.rs`, `tests/`) under `apps/`, `crates/`, or `features/` (see `AGENTS.md`).
 8. **Hard `<= 800`-line cap (Rule 8):** every tracked `.rs` file in `apps/desktop/`, `features/`, and hand-written workspace `crates/` (excluding `crates/opencode-plugin-spec/src/generated/` and `crates/browser-pane/`) is hard-capped at `<= 800` lines.
 9. **Pure feature crate `#![forbid(unsafe_code)]` (Rule 9):** every `features/*/src/lib.rs` must declare `#![forbid(unsafe_code)]` (outside comments) outside the explicit FFI/GPU allowlist (`egg`, `office`, `open-in`, `updater`), and allowlist entries are validated against disk.
@@ -331,14 +331,14 @@ pwsh scripts/guardrails.ps1   # Windows PowerShell
 
 ### Slow / compile checks (run separately)
 
-- **`scripts/clippy.sh`:** runs `cargo clippy --no-deps --all-targets -- -D warnings` over the workspace and over each feature set that compiles code the default build does not (`opencode-desktop` with `--no-default-features --features knobs` and with `--features alloc-sites`, `session-view --features open-bench`, `browser-pane` with `--no-default-features` and with `--features faults`, `win-install --features resources`). The lints it enforces are the `[workspace.lints]` tables in the workspace root `Cargo.toml` (`packages/desktop/Cargo.toml`) plus `clippy.toml` (`disallowed-methods` pointing feature/UI code at `opencode_platform` and `opencode_kernel::AppEnv`). Extra arguments pass through to cargo.
+- **`scripts/clippy.sh`:** runs `cargo clippy --no-deps --all-targets -- -D warnings` over the workspace and over each feature set that compiles code the default build does not (`cheapcode-desktop` with `--no-default-features --features knobs` and with `--features alloc-sites`, `session-view --features open-bench`, `browser-pane` with `--no-default-features` and with `--features faults`, `win-install --features resources`). The lints it enforces are the `[workspace.lints]` tables in the workspace root `Cargo.toml` (`packages/desktop/Cargo.toml`) plus `clippy.toml` (`disallowed-methods` pointing feature/UI code at `opencode_platform` and `opencode_kernel::AppEnv`). Extra arguments pass through to cargo.
 - **`cargo check -p session-view --examples`:** keeps `session-view`'s standalone embedder examples building.
-- **`pwsh scripts/web.ps1 -Check`:** runs `cargo check -p opencode-web --lib --target wasm32-unknown-unknown` and `bun scripts/web-clock.ts` (verifies `std::time::Instant` and `SystemTime::now` do not enter the browser build).
+- **`pwsh scripts/web.ps1 -Check`:** runs `cargo check -p cheapcode-web --lib --target wasm32-unknown-unknown` and `bun scripts/web-clock.ts` (verifies `std::time::Instant` and `SystemTime::now` do not enter the browser build).
 
 ### Architectural conventions (enforced by review, not scripts)
 
 - **Non-generic (`dyn`) crate boundaries:** keep `features/*` entrypoints concrete or `&dyn *Host` / `&mut dyn *Host` (limiting generic `H: *Host + 'static` wrappers to `rune::El` / `Tx` callback edges) so `apps/desktop` does not re-monomorphize leaf feature codegen on every edit (see [`docs/fast-builds.md`](docs/fast-builds.md)).
-- **Semantic crate scoping:** keep `session-view` free of `opencode-desktop`-only window/tab/sidebar assumptions and `opencode-kit` free of app-specific concepts.
+- **Semantic crate scoping:** keep `session-view` free of `cheapcode-desktop`-only window/tab/sidebar assumptions and `opencode-kit` free of app-specific concepts.
 - **Explicit state machines & official parity:** model modal/phased behaviour with an explicit `enum State` and `step(&mut State, Event) -> Effects`, and match official OpenCode desktop behaviour with source-file citations (see `AGENTS.md`).
 - **Rune `dev` branch policy:** pin `anomalyco/rune` only to revs on Rune's `dev` branch and land upstream fixes there first (rev equality across `Cargo.toml` is enforced by Rule 11).
 - **Non-Rust test artefacts & sensitive data:** keep mocks, fuzzers, golden/snapshot files, motion audits, test benchmarks, CI test steps, personal paths, tailnet hostnames, real session IDs, and credentials out of the repository.

@@ -374,7 +374,7 @@ pub fn parse_session_nonce_bytes(nonce: &str) -> Option<[u8; 16]> {
 /// Canonical session-scoped macOS Mach bootstrap service name binding out-of-band `IOSurface`
 /// port-right transfer to `(nonce, epoch)`. Never serializes a raw Mach port or global surface ID.
 pub fn mach_service_name(nonce: &str, epoch: u64) -> String {
-    format!("ai.cheapcode.desktop.office.{nonce}.e{epoch}")
+    format!("co.anomaly.opencode.office.{nonce}.e{epoch}")
 }
 
 /// Session-scoped Windows NT object namespace prefix binding shared handles to `nonce`.

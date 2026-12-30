@@ -11,10 +11,10 @@ Most UI features belong in `plugins/*` (Psychoscript JS).
 
 ```sh
 # Debug build (or use scripts/dev-fast.{sh,ps1}, which pass --live --plugin-hot)
-opencode-desktop --live --plugin-hot
+cheapcode-desktop --live --plugin-hot
 
 # Prebuilt release binary watching a local plugins/ folder
-opencode-desktop --live --plugin-dir ./plugins --plugin-hot
+cheapcode-desktop --live --plugin-dir ./plugins --plugin-hot
 ```
 
 **Across multiple machines:** build once (or pull a dev build), sync only `plugins/` across machines, and launch with `--live --plugin-dir <path> --plugin-hot`. Zero Rust compiles on remote machines.
@@ -43,7 +43,7 @@ Workspace `dev` builds default to `debug = "line-tables-only"` (preserving `file
 
 On macOS, non-`--release` `apps/desktop/scripts/dev.sh` uses `--profile dev-fast` (omitting `embed-plugins` on local builds unless `OPENCODE_RUNE_EMBED_PLUGINS=1`) and defaults `OPENCODE_RUNE_BUNDLE_I18N=1` on local builds (skipped when `OPENCODE_RUNE_PACKAGED=1`, `OPENCODE_RUNE_BUILD_CHANNEL` is set to a value other than `local`, or `OPENCODE_RUNE_BUNDLE_ASSETS=1`; set `OPENCODE_RUNE_BUNDLE_I18N=0` to embed all locales). Because `dev-fast` sets `debug = 0`, it omits workspace `file:line` panic backtraces compared to `dev` (`debug = "line-tables-only"`).
 
-`apps/desktop/build.rs` no longer watches or reads `CI`, so toggling `CI` between interactive and runner shells does not rerun the build script or recompile `opencode-desktop`. It runs `git rev-parse HEAD` and watches `.git/HEAD` and `.git/logs/HEAD` only for packaged builds (`OPENCODE_RUNE_BUILD_CHANNEL` set to a value other than `local`, or `OPENCODE_RUNE_PACKAGED=1`) or explicit `OPENCODE_RUNE_TRACK_GIT_HEAD=1` (an explicit `OPENCODE_RUNE_COMMIT` is still always honored).
+`apps/desktop/build.rs` no longer watches or reads `CI`, so toggling `CI` between interactive and runner shells does not rerun the build script or recompile `cheapcode-desktop`. It runs `git rev-parse HEAD` and watches `.git/HEAD` and `.git/logs/HEAD` only for packaged builds (`OPENCODE_RUNE_BUILD_CHANNEL` set to a value other than `local`, or `OPENCODE_RUNE_PACKAGED=1`) or explicit `OPENCODE_RUNE_TRACK_GIT_HEAD=1` (an explicit `OPENCODE_RUNE_COMMIT` is still always honored).
 
 ## 3. Profile matrix
 

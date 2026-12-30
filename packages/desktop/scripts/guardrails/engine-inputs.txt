@@ -1,14 +1,14 @@
 # Written by scripts/guardrails/engine-revision.mjs --write: the engine's inputs at this ENGINE_REVISION.
 # Inputs: apps/browser-engine, crates/browser-policy, crates/browser-extensions/src/icon.rs, crates/browser-extensions/src/integrity.rs, crates/browser-extensions/src/manifest.rs, crates/browser-pane/src/device.rs
-revision 79
+revision 77
 8687a88fbeedbb2fae93fb890b478664013e66db apps/browser-engine/Cargo.lock
 6807d7f3da36e142150f684017743d59682c5682 apps/browser-engine/Cargo.toml
 528bfc2bc7bfcd5183505505f91f9750e57e325b apps/browser-engine/build.rs
 a3defc5f8cfad8908ac2e1962ed06586ca21e7ae apps/browser-engine/entitlements.plist
-4906e623d24ba94c507dff8b365ec28c6db74e38 apps/browser-engine/scripts/bump-cef.sh
-8db06745fe4f4d834ad1aa5f51ac7192073751c8 apps/browser-engine/scripts/install-local.sh
+e66825be2d63836b6663b78e09c3d7c26a94b9ce apps/browser-engine/scripts/bump-cef.sh
+fc5316f797979a98a2eeeebe7bbade28b4231c51 apps/browser-engine/scripts/install-local.sh
 7f7a68ac6d9809f51f73b90b42997ca39b6ec2e3 apps/browser-engine/scripts/package-linux.sh
-2af144a00248b5497d512cb74d34d7d365de568a apps/browser-engine/scripts/package-release.sh
+03048d1e243548f5e818ccc4fed9663dd8086704 apps/browser-engine/scripts/package-release.sh
 abcaa4ff81639599bc024691743d5d0539b3da73 apps/browser-engine/scripts/package-windows.ps1
 8aece42a321c1111250fd4792fe938853f8cca63 apps/browser-engine/scripts/serve.ts
 ca1eb1771d3fa17ab0fdf8c400ea1ac0abd3c81a apps/browser-engine/src/agent.rs
@@ -95,7 +95,7 @@ ab3769c801a88245c3324628d4aa00a25432ec3f apps/browser-engine/src/host_clipboard/
 5aee4d9a93d3f72bb2b4dfd405d8090db6f9c47f apps/browser-engine/src/lib.rs
 34b5ee96852f365e1b9027a21c2535f2747f0bcd apps/browser-engine/src/linux_gpu.rs
 293e408f815d73eeb5225e3a25acf96863af2312 apps/browser-engine/src/linux_sandbox.rs
-4cde67bc7f70125b2b2a4910c8ddac084a7c08f3 apps/browser-engine/src/mac_app.rs
+99d9d01b3a5c96f5221f40659e50b2af2b11e959 apps/browser-engine/src/mac_app.rs
 b2d936f7656e0aac7dd3d2bd9bcc82e4dc68be03 apps/browser-engine/src/mac_popup.rs
 7c26320db9c589549ff346c4d6f86658c64f9a78 apps/browser-engine/src/mac_popup/ring.rs
 120c66b068b6d5525a1ee5f36615714097789d65 apps/browser-engine/src/mac_popup/surface.rs
@@ -117,10 +117,10 @@ d5c00d956fe83dd35b5aba554eac7cacb5ff725a apps/browser-engine/src/passkeys.rs
 c496fa1634754782ef646fbbeb9e1af79e97e518 apps/browser-engine/src/preview/mod.rs
 490023d34d47fc073b4c3cac7cfed45c6e21923c apps/browser-engine/src/preview/proxy.rs
 d70dc28e9dda7c5760247976664746bec58ee6e5 apps/browser-engine/src/preview/scheme.rs
-49ffb22bb0e5afe76edf3d284d180716ad8f8174 apps/browser-engine/src/profile.rs
+22bbf947174b9a06c22390d9b0a1f28c249bf0e9 apps/browser-engine/src/profile.rs
 30a86347290c311e7d8829600cf6b093fe3ae53e apps/browser-engine/src/prompts.rs
 a150449b39b233c6f1ae7d32b8176769536cacbd apps/browser-engine/src/selection.rs
-c54b204026806f6aea3719590fd7766f2310a0f2 apps/browser-engine/src/startup/launch_mode.rs
+5f6a48d7cdaa6b2c7815c308e6b9200391fae350 apps/browser-engine/src/startup/launch_mode.rs
 daf59942f8704f3ec2b2524bf3e94d8ea24a97e1 apps/browser-engine/src/startup/mod.rs
 1bbbff66d43ca03abc42a035b01605645e18d2a4 apps/browser-engine/src/startup/temp.rs
 7102e33d4ff61237ed14bbac399059855b718999 apps/browser-engine/src/tab_client.rs

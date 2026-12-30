@@ -150,12 +150,12 @@ pub fn default_socket_path() -> PathBuf {
     let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".into());
     let uid = unsafe { libc::geteuid() };
     PathBuf::from(home)
-        .join("Library/Caches/ai.cheapcode.desktop")
+        .join("Library/Caches/co.anomaly.opencode")
         .join(format!("browser-{uid}.sock"))
 }
 
 /// The app always passes `--socket`; this is for running the engine by hand.
 #[cfg(windows)]
 pub fn default_socket_path() -> PathBuf {
-    std::env::temp_dir().join("ai.cheapcode.desktop").join("browser.sock")
+    std::env::temp_dir().join("co.anomaly.opencode").join("browser.sock")
 }
