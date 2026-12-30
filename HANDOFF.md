@@ -23,11 +23,9 @@ OpenCode provider/service/wire flow working:
 
 ## Repo state
 
-- Branch `main`, HEAD `686a203f7e` (`origin/main` same). Uncommitted working tree only; no commit,
-  no push.
-- `git diff --stat`: 944 files changed, +10036 / -10958 (before the final HANDOFF.md rewrite);
-  `git status --short`: 952 entries. `packages/desktop/Cargo.lock` updated (145+/145-) for the
-  renamed workspace packages.
+- Branch `main`; committed as `a56c01b23a` (`feat: isolate CheapCode fork from OpenCode`, 944
+  files changed, +10240 / -10972) and pushed to `origin/main` (`686a203f7e..a56c01b23a`).
+  `packages/desktop/Cargo.lock` updated (145+/145-) for the renamed workspace packages.
 - `git diff --check`: exit 0.
 - `HANDOFF.md` updated with this phase.
 
@@ -239,7 +237,6 @@ Earlier this phase (still valid, unchanged by later edits except where noted):
   `rune-opencode`) in case user logs mention them.
 - Locks not touched: `target/dev-fast/opencode-cli.exe` (PID 4472) and
   `target/cheapcode-desktop/opencode-cli.exe` (PID 8740).
-- No commit or push was made.
 
 ## Next steps
 
