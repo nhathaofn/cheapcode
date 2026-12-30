@@ -1,6 +1,6 @@
 # Schema Package Guide
 
-`@opencode/schema` owns browser-safe wire and storage contracts shared by protocol, server, core, and generated SDKs. Keep runtime behavior, service layers, side effects, and host-local implementation details in the domain package that owns them.
+`@opencode/schema` owns browser-safe wire and storage contracts shared by protocol, server, core, and generated clients. Keep runtime behavior, service layers, side effects, and host-local implementation details in the domain package that owns them.
 
 ## Package Boundary
 
@@ -16,7 +16,7 @@
 - Do not preserve `V2` as the permanent name for the replacement architecture. Remove `V2` from current namespaces, brands, and identifiers as the contracts are normalized.
 - Retained V1 contracts live under `src/v1/`. New/current code must not depend on that subtree.
 - V1 coexistence is temporary. Keep compatibility entrypoints only where migration requires them, and delete the V1 subtree when the legacy runtime is retired.
-- `@opencode/protocol` and `@opencode/sdk` are current `/api/...` surfaces.
+- `@opencode/protocol` is the current `/api/...` surface.
 
 ## Events
 

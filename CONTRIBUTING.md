@@ -42,7 +42,6 @@ Other interfaces have root scripts (run the backend alongside the client in sepa
 ```bash
 bun dev serve --port 4096
 bun run dev:desktop
-bun run dev:site
 ```
 
 For **OpenCode (Rune)** in `packages/desktop`, always run Cargo and `scripts/*` commands with `packages/desktop` as the working directory — never pass `--manifest-path packages/desktop/Cargo.toml` from the monorepo root:

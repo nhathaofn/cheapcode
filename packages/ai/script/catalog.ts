@@ -1,7 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Writes each provider's bundled models (`src/providers/catalog/<provider>.json`) from the models.dev v2 catalog
- * and syncs the byte-identical Rust copies in `packages/ai-rs/crates/opencode-ai/catalog/`.
+ * Writes each provider's bundled models (`src/providers/catalog/<provider>.json`) from the models.dev v2 catalog.
  *
  *   bun run catalog [path-or-url]
  *   bun script/catalog.ts [path-or-url]
@@ -14,7 +13,6 @@
  * entrypoint names the provider's API; APIs the provider doesn't serve at its own base URL are skipped.
  */
 import path from "node:path"
-import { syncCatalogs } from "../../ai-rs/script/sync-catalog.ts"
 
 const MODEL_TYPES = ["chat", "image", "video", "speech", "transcription", "embedding", "decision"] as const
 type ModelType = (typeof MODEL_TYPES)[number]
@@ -594,8 +592,6 @@ for (const [provider, entrypoints] of Object.entries(PROVIDERS)) {
   const body = [...groups].map(([api, lines]) => `${JSON.stringify(api)}:{\n${lines.join(",\n")}\n}`).join(",\n")
   await Bun.write(path.join(import.meta.dir, `../src/providers/catalog/${provider}.json`), `{\n${body}\n}\n`)
 }
-
-await syncCatalogs({ providers: Object.keys(PROVIDERS) })
 
 function definition(model: ParsedModel, api: ParsedApi, name: string) {
   return defined({

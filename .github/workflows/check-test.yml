@@ -137,21 +137,6 @@ jobs:
         working-directory: packages/codemode
         run: bun run pack
 
-      - name: Verify packed workerd SDK
-        if: runner.os == 'Linux' && !inputs.packages
-        timeout-minutes: 15
-        run: |
-          if [ "$AFFECTED" = "true" ]; then
-            bun turbo verify:package --affected --filter=@opencode/sdk
-            exit 0
-          fi
-          bun turbo verify:package --filter=@opencode/sdk
-
-      - name: Install Rust toolchain
-        if: runner.os == 'Linux' && !inputs.packages
-        working-directory: packages/cli-rs
-        run: rustup toolchain install
-
       - name: Check generated client
         if: runner.os == 'Linux' && !inputs.packages
         working-directory: packages/client

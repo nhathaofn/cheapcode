@@ -9,12 +9,9 @@ import path from "path"
 import { parseArgs } from "util"
 
 const root = path.resolve(import.meta.dir, "..")
-// Commits that only touch these folders, such as the console, the data site, services, docs, websites, and infra, are
-// left out of the changelog.
+// Commits that only touch these folders, such as the console, websites, and infra, are left out of the changelog.
 const changelogExclusions = [
   ":(exclude)packages/console",
-  ":(exclude)packages/data",
-  ":(exclude)services",
   ":(exclude)infra",
 ]
 const review = path.join(root, "RELEASE_REVIEW.md")
@@ -186,7 +183,7 @@ Inspect every relevant commit and read its actual diff with \`git show <commit> 
 are not part of OpenCode or its clients, so ignore any part of a commit in them. Do not use a whole-tree \`git diff\`
 between the endpoints, which includes V1 history merged into dev. Do not compare against V1 release tags or commits
 outside that range. Do not rely only on commit titles. Write a user-facing changelog with sections for Core, TUI,
-Desktop, SDK, and Extensions, omitting empty sections and changes that are entirely internal. Group bug fixes separately
+Desktop and Extensions, omitting empty sections and changes that are entirely internal. Group bug fixes separately
 from improvements. Preserve community contributor attribution when it is available from merged pull requests, but never
 thank authors listed in .github/TEAM_MEMBERS. Leave out changes to the @opencode/ai package in packages/ai unless they
 change how OpenCode itself behaves for users; then describe only that OpenCode behavior.

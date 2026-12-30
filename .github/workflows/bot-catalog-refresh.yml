@@ -1,11 +1,11 @@
 name: bot-catalog-refresh
 
-# Refreshes the bundled models.dev catalogs for both @opencode/ai and opencode-ai on a daily schedule through a pull
+# Refreshes the bundled models.dev catalogs for @opencode/ai on a daily schedule through a pull
 # request, using only GITHUB_TOKEN.
 # - generate runs repository code (`bun run --cwd packages/ai catalog`) with a read-only token and no secrets, then
 #   uploads only the generated JSON catalogs.
 # - publish holds the write token. It runs only .github/catalog-refresh/ from this commit, treats the artifact as data,
-#   validates that every TS and Rust catalog is valid non-empty JSON and byte-for-byte identical, commits only those
+#   validates that every catalog is valid non-empty JSON, commits only those
 #   catalog files to `catalog-refresh`, and dispatches CI on the branch. It never runs repository code and never
 #   enables auto-merge; an agent or human merges the PR once CI is green.
 
@@ -46,13 +46,11 @@ jobs:
           set -euo pipefail
 
           bun run --cwd packages/ai catalog
-          bun run --cwd packages/ai-rs script/sync-catalog.ts --check
 
-          mkdir -p "$RUNNER_TEMP/catalogs/ts" "$RUNNER_TEMP/catalogs/rs"
+          mkdir -p "$RUNNER_TEMP/catalogs/ts"
           cp packages/ai/src/providers/catalog/*.json "$RUNNER_TEMP/catalogs/ts/"
-          cp packages/ai-rs/crates/opencode-ai/catalog/*.json "$RUNNER_TEMP/catalogs/rs/"
 
-          status="$(git status --porcelain -- packages/ai/src/providers/catalog packages/ai-rs/crates/opencode-ai/catalog)"
+          status="$(git status --porcelain -- packages/ai/src/providers/catalog)"
           if [ -z "$status" ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "### models.dev catalogs" >> "$GITHUB_STEP_SUMMARY"
@@ -103,7 +101,6 @@ jobs:
           path: repo
           sparse-checkout: |
             /packages/ai/src/providers/catalog/
-            /packages/ai-rs/crates/opencode-ai/catalog/
           sparse-checkout-cone-mode: false
 
       - name: Download catalogs

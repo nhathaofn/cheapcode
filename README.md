@@ -15,7 +15,7 @@
 </p>
 
 
-[![OpenCode Terminal UI](services/site/public/v1/docs/assets/lander/screenshot.png)](https://opencode.ai)
+[![OpenCode Terminal UI](screenshot-uk.png)](https://opencode.ai)
 
 ---
 

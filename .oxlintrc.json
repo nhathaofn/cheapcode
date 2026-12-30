@@ -107,7 +107,6 @@
     "**/*.d.ts",
     "**/sdk.gen.ts",
     "packages/core/src/provider-packages.generated.ts",
-    "packages/cli-rs/**",
     "packages/desktop/**",
     "packages/plugins/figma/skills/**",
     ".agent/**",
@@ -121,8 +120,6 @@
     ".pi/**",
     ".roo/**",
     ".windsurf/**",
-    "script/oxlint/anti-slop/**",
-    "services/site/public/arcade3d/basis/**",
-    "services/site/public/arcade3d/draco/**"
+    "script/oxlint/anti-slop/**"
   ]
 }
