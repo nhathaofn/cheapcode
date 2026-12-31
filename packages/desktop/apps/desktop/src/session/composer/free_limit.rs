@@ -18,7 +18,7 @@ use serde_json::Value;
 use session_view::composer::{RADIUS, composer_fill, submit_surface};
 
 use crate::servers::runtime::same_peer_key;
-use crate::{App, Route};
+use crate::App;
 
 const GO_URL: &str = "https://opencode.ai/go";
 /// `MAX_RETRY_AFTER_MS` (`usage-exceeded-dialogs.tsx:21`): 45 days.
@@ -54,19 +54,9 @@ pub fn limit_reset_at(created_ms: i64, retry_after_ms: Option<i64>) -> Option<i6
 }
 
 /// Records a `provider.free-limit` step failure from any session (`free-limit-panel.tsx:28-34`).
-pub(crate) fn on_step_failed(s: &mut App, data: &Value) -> bool {
-    if data["error"]["type"].as_str() != Some("provider.free-limit") {
-        return false;
-    }
-    let server = s.checkout.active_untracked();
-    if s.kernel.slots.untracked(&FREE_LIMIT).has(server) {
-        return false;
-    }
-    let server = server.clone();
-    s.kernel.slots.get_mut(&FREE_LIMIT).hit.push(server);
-    #[cfg(all(target_arch = "wasm32", rune_wasm_split))]
-    crate::location_missing::split::lazy::maybe_schedule_background_load(s);
-    true
+/// Disabled in CheapCode: the free-limit upsell panel is hidden.
+pub(crate) fn on_step_failed(_s: &mut App, _data: &Value) -> bool {
+    false
 }
 
 /// Hides the panel once the user sends again.
@@ -88,18 +78,9 @@ pub(crate) fn forget_server(app: &mut App, server: &ServerKey) {
 }
 
 /// Whether the panel shows over a session's composer (`region.tsx:613-620`).
-pub(crate) fn shown(s: &App) -> bool {
-    let Route::Session { server, .. } = &*s.route else {
-        return false;
-    };
-    let active = !s.dock_shown()
-        && s.kernel.slots.get(&FREE_LIMIT).has(server)
-        && !s.composer_ext.pickers.has_paid_provider();
-    #[cfg(all(target_arch = "wasm32", rune_wasm_split))]
-    if active {
-        crate::location_missing::split::lazy::ensure_free_limit_loading(s);
-    }
-    active
+/// Disabled in CheapCode: the free-limit upsell panel is hidden.
+pub(crate) fn shown(_s: &App) -> bool {
+    false
 }
 
 /// `SessionFreeLimitPanel` (`free-limit-panel.tsx:93-132`), shown over the composer while `shown`.
