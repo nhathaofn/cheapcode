@@ -15,6 +15,7 @@ export type Key =
   | "autoRotate"
   | "autoRotateMaxPerHour"
   | "egress"
+  | "autoReset"
   | "warpProtocol"
   | "resumeAfterRotation"
   | "egressIdentity"
@@ -24,6 +25,7 @@ export type Stored = {
   autoRotate?: boolean
   autoRotateMaxPerHour?: number
   egress?: Egress
+  autoReset?: boolean
   warpProtocol?: WarpProtocol
   resumeAfterRotation?: boolean
   egressIdentity?: boolean
@@ -33,6 +35,7 @@ export type Resolved = {
   autoRotate: boolean
   autoRotateMaxPerHour: number
   egress: Egress
+  autoReset: boolean
   warpProtocol: WarpProtocol
   resumeAfterRotation: boolean
   egressIdentity: boolean
@@ -44,6 +47,7 @@ export const Defaults: Resolved = {
   autoRotate: true,
   autoRotateMaxPerHour: 30,
   egress: "direct",
+  autoReset: true,
   warpProtocol: "masque",
   resumeAfterRotation: true,
   egressIdentity: false,
@@ -126,6 +130,7 @@ export function resolved(): Resolved {
       storedNumber(state.autoRotateMaxPerHour) ??
       Defaults.autoRotateMaxPerHour,
     egress: envEgress("OPENCODE_EGRESS") ?? storedEgress(state.egress) ?? Defaults.egress,
+    autoReset: envBool("OPENCODE_EGRESS_AUTO_RESET") ?? storedBool(state.autoReset) ?? Defaults.autoReset,
     warpProtocol:
       envWarpProtocol("OPENCODE_EGRESS_WARP_PROTOCOL") ?? storedWarpProtocol(state.warpProtocol) ?? Defaults.warpProtocol,
     resumeAfterRotation:
@@ -163,6 +168,7 @@ export function sources(): Record<Key, Source> {
     autoRotate: source("OPENCODE_EGRESS_AUTO_ROTATE", state.autoRotate),
     autoRotateMaxPerHour: autoRotateMaxPerHourSource,
     egress: egressSource,
+    autoReset: source("OPENCODE_EGRESS_AUTO_RESET", state.autoReset),
     warpProtocol: warpProtocolSource,
     resumeAfterRotation: source("OPENCODE_EGRESS_RESUME_AFTER_ROTATION", state.resumeAfterRotation),
     egressIdentity: source("OPENCODE_EGRESS_IDENTITY", state.egressIdentity),
@@ -177,6 +183,7 @@ export function set(patch: Patch): Resolved {
     autoRotate: storedBool(current.autoRotate),
     autoRotateMaxPerHour: storedNumber(current.autoRotateMaxPerHour),
     egress: storedEgress(current.egress),
+    autoReset: storedBool(current.autoReset),
     warpProtocol: storedWarpProtocol(current.warpProtocol),
     resumeAfterRotation: storedBool(current.resumeAfterRotation),
     egressIdentity: storedBool(current.egressIdentity),
@@ -192,6 +199,10 @@ export function set(patch: Patch): Resolved {
   if (patch.egressIdentity !== undefined) {
     if (typeof patch.egressIdentity !== "boolean") throw new Error("egressIdentity must be a boolean")
     next.egressIdentity = patch.egressIdentity
+  }
+  if (patch.autoReset !== undefined) {
+    if (typeof patch.autoReset !== "boolean") throw new Error("autoReset must be a boolean")
+    next.autoReset = patch.autoReset
   }
   if (patch.egress !== undefined) {
     if (!isEgress(patch.egress)) throw new Error("egress must be direct, warp, or tor")

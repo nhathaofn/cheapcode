@@ -2809,6 +2809,7 @@ export type ExperimentalEgressSettingsSetInput = {
   readonly autoRotate?: boolean | undefined
   readonly autoRotateMaxPerHour?: number | undefined
   readonly egress?: Egress.Mode | undefined
+  readonly autoReset?: boolean | undefined
   readonly warpProtocol?: Egress.WarpProtocol | undefined
   readonly resumeAfterRotation?: boolean | undefined
   readonly egressIdentity?: boolean | undefined

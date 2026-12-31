@@ -23,6 +23,7 @@ type Row =
   | "setup"
   | "stop"
   | "autoRotate"
+  | "autoReset"
   | "cap"
   | "resume"
   | "identity"
@@ -149,6 +150,13 @@ export function DialogEgress(props: { onClose?: () => void } = {}) {
         if (response.sources.autoRotate === "env") return lockedByEnv("auto-rotate")
         applySettings("autoRotate", () =>
           client.api.experimental.egress.settings.set({ autoRotate: !response.settings.autoRotate }),
+        )
+        return
+      }
+      case "autoReset": {
+        if (response.sources.autoReset === "env") return lockedByEnv("auto-reset")
+        applySettings("autoReset", () =>
+          client.api.experimental.egress.settings.set({ autoReset: !response.settings.autoReset }),
         )
         return
       }
@@ -347,6 +355,13 @@ export function DialogEgress(props: { onClose?: () => void } = {}) {
         searchText: "rotate free usage limit quota 429 403",
         description: "Rotate when opencode.ai reports a free usage limit",
         footer: `${settings.autoRotate ? "on" : "off"}${sourceLabel(response, "autoRotate")}`,
+      },
+      {
+        value: "autoReset",
+        title: "Auto-reset on free limit",
+        searchText: "auto reset continue wave quota 429 403",
+        description: "Rotate and continue active chats when opencode.ai reports a free usage limit",
+        footer: `${settings.autoReset ? "on" : "off"}${sourceLabel(response, "autoReset")}`,
       },
       {
         value: "cap",

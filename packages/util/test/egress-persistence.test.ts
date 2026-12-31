@@ -49,6 +49,7 @@ describe("egress settings persistence", () => {
         autoRotate: "default",
         autoRotateMaxPerHour: "default",
         egress: "default",
+        autoReset: "default",
         warpProtocol: "default",
         resumeAfterRotation: "default",
         egressIdentity: "default",
@@ -65,6 +66,7 @@ describe("egress settings persistence", () => {
         autoRotate: false,
         autoRotateMaxPerHour: 5,
         egress: "warp",
+        autoReset: true,
         warpProtocol: "wireguard",
         resumeAfterRotation: false,
         egressIdentity: true,
@@ -73,6 +75,7 @@ describe("egress settings persistence", () => {
         autoRotate: "env",
         autoRotateMaxPerHour: "env",
         egress: "env",
+        autoReset: "default",
         warpProtocol: "env",
         resumeAfterRotation: "env",
         egressIdentity: "env",
@@ -81,6 +84,7 @@ describe("egress settings persistence", () => {
       // File writes work under env overrides and take effect once env is cleared.
       settings.set({
         egress: "tor",
+        autoReset: true,
         autoRotate: true,
         autoRotateMaxPerHour: 7,
         warpProtocol: "masque",
@@ -100,6 +104,7 @@ describe("egress settings persistence", () => {
         autoRotate: true,
         autoRotateMaxPerHour: 7,
         egress: "tor",
+        autoReset: true,
         warpProtocol: "masque",
         resumeAfterRotation: true,
         egressIdentity: true,
@@ -108,6 +113,7 @@ describe("egress settings persistence", () => {
         autoRotate: "file",
         autoRotateMaxPerHour: "file",
         egress: "file",
+        autoReset: "file",
         warpProtocol: "file",
         resumeAfterRotation: "file",
         egressIdentity: "file",
@@ -122,6 +128,7 @@ describe("egress settings persistence", () => {
         autoRotate: true,
         autoRotateMaxPerHour: 7,
         egress: "tor",
+        autoReset: true,
         warpProtocol: "masque",
         resumeAfterRotation: true,
         egressIdentity: true,
@@ -147,6 +154,7 @@ describe("egress settings persistence", () => {
       const file = settings.filePathForSettings()
       const parsed = JSON.parse(fs.readFileSync(file, "utf8"))
       assert.deepEqual(Object.keys(parsed).sort(), [
+        "autoReset",
         "autoRotate",
         "autoRotateMaxPerHour",
         "egress",

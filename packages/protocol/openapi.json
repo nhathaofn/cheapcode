@@ -1185,7 +1185,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Opaque to OpenCode. Child sessions inherit the parent's metadata unless you pass your own."
+                    "description": "Opaque to CheapCode. Child sessions inherit the parent's metadata unless you pass your own."
                   },
                   "permissions": {
                     "anyOf": [
@@ -24782,6 +24782,9 @@
           "egress": {
             "$ref": "#/components/schemas/Egress.Mode"
           },
+          "autoReset": {
+            "type": "boolean"
+          },
           "warpProtocol": {
             "$ref": "#/components/schemas/Egress.WarpProtocol"
           },
@@ -24796,6 +24799,7 @@
           "autoRotate",
           "autoRotateMaxPerHour",
           "egress",
+          "autoReset",
           "warpProtocol",
           "resumeAfterRotation",
           "egressIdentity"
@@ -24815,6 +24819,9 @@
           },
           "egress": {
             "$ref": "#/components/schemas/Egress.Mode"
+          },
+          "autoReset": {
+            "type": "boolean"
           },
           "warpProtocol": {
             "$ref": "#/components/schemas/Egress.WarpProtocol"
@@ -24879,6 +24886,9 @@
           "egress": {
             "$ref": "#/components/schemas/Egress.Source"
           },
+          "autoReset": {
+            "$ref": "#/components/schemas/Egress.Source"
+          },
           "warpProtocol": {
             "$ref": "#/components/schemas/Egress.Source"
           },
@@ -24893,6 +24903,7 @@
           "autoRotate",
           "autoRotateMaxPerHour",
           "egress",
+          "autoReset",
           "warpProtocol",
           "resumeAfterRotation",
           "egressIdentity"

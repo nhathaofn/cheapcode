@@ -1449,6 +1449,7 @@ export type EgressSettings = {
   autoRotate: boolean
   autoRotateMaxPerHour: number
   egress: EgressMode
+  autoReset: boolean
   warpProtocol: EgressWarpProtocol
   resumeAfterRotation: boolean
   egressIdentity: boolean
@@ -1458,6 +1459,7 @@ export type EgressSettingsSources = {
   autoRotate: EgressSource
   autoRotateMaxPerHour: EgressSource
   egress: EgressSource
+  autoReset: EgressSource
   warpProtocol: EgressSource
   resumeAfterRotation: EgressSource
   egressIdentity: EgressSource
@@ -5890,6 +5892,7 @@ export type ExperimentalEgressSettingsSetInput = {
   readonly autoRotate?: boolean | undefined
   readonly autoRotateMaxPerHour?: number | undefined
   readonly egress?: ("direct" | "warp" | "tor") | undefined
+  readonly autoReset?: boolean | undefined
   readonly warpProtocol?: ("wireguard" | "masque") | undefined
   readonly resumeAfterRotation?: boolean | undefined
   readonly egressIdentity?: boolean | undefined

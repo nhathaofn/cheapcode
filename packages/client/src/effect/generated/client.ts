@@ -2091,6 +2091,7 @@ const EndpointExperimentalEgressSettingsSet =
           autoRotate: input?.["autoRotate"],
           autoRotateMaxPerHour: input?.["autoRotateMaxPerHour"],
           egress: input?.["egress"],
+          autoReset: input?.["autoReset"],
           warpProtocol: input?.["warpProtocol"],
           resumeAfterRotation: input?.["resumeAfterRotation"],
           egressIdentity: input?.["egressIdentity"],

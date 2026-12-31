@@ -111,11 +111,13 @@ describe("egress auto-rotate pure decisions", () => {
     expect(routeIsSpent(5, 10, false)).toBe(false)
   })
 
-  test("classifyProbeError separates quota limits, transient transport failures and other errors", () => {
+  test("classifyProbeError separates quota limits, transient/rate-limit failures and other errors", () => {
     expect(classifyProbeError({ type: "provider.free-limit" })).toBe("limit")
     expect(classifyProbeError({ message: "Free Usage Limit reached" })).toBe("limit")
-    expect(classifyProbeError({ message: "RATE LIMIT exceeded" })).toBe("limit")
-    expect(classifyProbeError({ message: "Too Many Requests" })).toBe("limit")
+    expect(classifyProbeError({ message: "RATE LIMIT exceeded" })).toBe("retry")
+    expect(classifyProbeError({ message: "Too Many Requests" })).toBe("retry")
+    expect(classifyProbeError({ type: "provider.rate-limit" })).toBe("retry")
+    expect(classifyProbeError({ message: "rate limit exceeded" })).toBe("retry")
     expect(classifyProbeError({ type: "provider.transport" })).toBe("retry")
     expect(classifyProbeError({ message: "socket hang up: ECONNRESET" })).toBe("retry")
     expect(classifyProbeError({ message: "connect ECONNREFUSED" })).toBe("retry")

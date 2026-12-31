@@ -121,6 +121,7 @@ export const makeEgress = Effect.gen(function* () {
           ? { autoRotateMaxPerHour: payload.autoRotateMaxPerHour }
           : {}),
         ...(payload.egress !== undefined ? { egress: payload.egress } : {}),
+        ...(payload.autoReset !== undefined ? { autoReset: payload.autoReset } : {}),
         ...(payload.warpProtocol !== undefined ? { warpProtocol: payload.warpProtocol } : {}),
         ...(payload.resumeAfterRotation !== undefined
           ? { resumeAfterRotation: payload.resumeAfterRotation }

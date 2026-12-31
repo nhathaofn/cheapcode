@@ -1324,6 +1324,16 @@ export async function rotateEgress(
           steps,
         )
       }
+      if (mode === "warp" && !live) {
+        writeDiag(`[egress] rotate refused mode=warp reason=not-running`)
+        return rotationFailure(
+          "warp",
+          "not-running",
+          "WARP is not running. Start WARP before rotating its identity.",
+          current,
+          steps,
+        )
+      }
       if (mode === "warp") {
         const backoff = registrationBackoffRemaining(warpStateDir(egressOwner()))
         if (backoff > 0) {

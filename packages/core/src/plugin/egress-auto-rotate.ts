@@ -2,8 +2,8 @@ export * as EgressAutoRotatePlugin from "./egress-auto-rotate.js"
 
 import { define, type Context as PluginContext } from "@opencode/plugin/effect/plugin"
 import type { SessionHooks } from "@opencode/plugin/effect/session"
+import type { Agent } from "@opencode/schema/agent"
 import { Model } from "@opencode/schema/model"
-import { Session } from "@opencode/schema/session"
 import * as EgressSettings from "@opencode/util/egress-settings"
 import { decideRoute } from "@opencode/util/egress-router"
 import { isBurnedIp } from "@opencode/util/egress-history"
@@ -12,6 +12,7 @@ import {
   boundRequestEgress,
   getEgressSnapshot,
   egressDataDir,
+  writeDiag,
   type EgressMode,
   type EgressSnapshot,
 } from "@opencode/util/egress-state"
@@ -19,6 +20,7 @@ import { Cause, Effect, Exit } from "effect"
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { burnEgressIp, rotateEgress, type RotationOutcome } from "../egress-service.js"
+import { Session } from "../session.js"
 
 // OpenCode auto-rotate on opencode.ai free-pool refusal.
 //
@@ -31,13 +33,18 @@ import { burnEgressIp, rotateEgress, type RotationOutcome } from "../egress-serv
 // text) are not free-pool refusals and do not rotate: another IP does not
 // change an account's budget or Go allowance.
 //
-// After a rotation, a normal archived OpenCode chat (reused up to 40 messages
-// per UTC day, with the same model/agent/tools as the stopped chat) tests the
-// new address. The verdict comes from the stored assistant message:
+// After a rotation, a fresh archived OpenCode chat (same model/agent/tools as
+// the stopped chat) tests the new address; each rotation replaces the previous
+// probe chat instead of reusing one across addresses. The verdict comes from
+// the stored assistant message:
 //   - answer content or output tokens -> the address works;
-//   - `provider.free-limit` -> the address is spent (and its back-at time is
-//     recorded; two different addresses reporting the same back-at time mean
-//     the probe chat itself is limited, so it is dropped and a fresh one made);
+//   - `provider.free-limit` from a fresh probe chat -> the address is spent
+//     (the chat is removed, a short reset is waited for and retested, and a
+//     spent address is burned);
+//   - `provider.free-limit` from a probe chat that was already used -> the
+//     limit may belong to the chat, not the address: the chat is dropped, the
+//     result is unknown, and the same address is tested again with a fresh
+//     chat before it can be burned;
 //   - any other error or no answer in time -> unknown: stop rotating and let
 //     the waiting chat resume directly, like sending "continue" anyway.
 // A spent address that resets within 150 seconds is waited for and re-tested
@@ -73,7 +80,6 @@ export const PROBE_PROMPT = "Reply with exactly the word: pong"
 export const PROBE_ID_PREFIX = "ses_probe"
 export const PROBE_DONE_MS = 5 * 60_000
 export const PROBE_MAX_MESSAGES = 40
-export const PROBE_SAME_BACK_MS = 5_000
 export const SHORT_RESET_WAIT_MS = 150_000
 export const SHORT_RESET_MARGIN_MS = 5_000
 export const PENDING_MAX_AGE_MS = 30 * 60_000
@@ -89,6 +95,21 @@ export const MAX_ROTATION_STREAK = 10
 export const STREAK_PAUSE_MS = 180_000
 export const STREAK_RESET_MS = 180_000
 export const RESUME_DELAY_MS = 250
+
+export const AUTO_WAVE_COOLDOWN_MS = 5_000
+export const AUTO_WINDOW_MS = 10 * 60_000
+// Deliberately conservative: each wave can rotate and probe
+// up to five times, so 30 waves per 10 minutes bounds quota spend and keeps the
+// burned-address list from cycling through too many /64s.
+export const AUTO_MAX_WAVES_PER_WINDOW = 30
+export const AUTO_ROTATE_MAX_ATTEMPTS = 5
+export const AUTO_ROTATE_RETRY_DELAY_MS = 1_000
+export const AUTO_SETTLE_WAIT_MS = 5_000
+export const AUTO_SETTLE_POLL_MS = 100
+export const AUTO_PARTICIPANT_CAP = 32
+export const AUTO_PARENT_MAX_DEPTH = 16
+export const AUTO_PROMPT_TEXT = "continue"
+export const AUTO_TURN_LATCH_MS = 10 * 60_000
 
 export type ProbeState = "ok" | "limit" | "retry" | "unknown" | "failed" | "stopped"
 
@@ -126,13 +147,22 @@ export type AutoRotateTiming = {
   readonly probeDeleteAttempts: number
   readonly probeDoneMs: number
   readonly probeMaxMessages: number
-  readonly probeSameBackMs: number
   readonly readinessWaitMs: number
   readonly readinessPollMs: number
   readonly shortResetWaitMs: number
   readonly shortResetMarginMs: number
   readonly pendingMaxAgeMs: number
   readonly waiterWaitMs: number
+  readonly autoWaveCooldownMs: number
+  readonly autoWindowMs: number
+  readonly autoMaxWavesPerWindow: number
+  readonly autoRotateMaxAttempts: number
+  readonly autoRotateRetryDelayMs: number
+  readonly autoSettleWaitMs: number
+  readonly autoSettlePollMs: number
+  readonly autoParticipantCap: number
+  readonly autoParentMaxDepth: number
+  readonly autoTurnLatchMs: number
 }
 
 const DEFAULT_TIMING: AutoRotateTiming = {
@@ -155,13 +185,25 @@ const DEFAULT_TIMING: AutoRotateTiming = {
   probeDeleteAttempts: 3,
   probeDoneMs: PROBE_DONE_MS,
   probeMaxMessages: PROBE_MAX_MESSAGES,
-  probeSameBackMs: PROBE_SAME_BACK_MS,
   readinessWaitMs: READINESS_WAIT_MS,
   readinessPollMs: READINESS_POLL_MS,
   shortResetWaitMs: SHORT_RESET_WAIT_MS,
   shortResetMarginMs: SHORT_RESET_MARGIN_MS,
   pendingMaxAgeMs: PENDING_MAX_AGE_MS,
-  waiterWaitMs: LIMIT_RETRY_MS,
+  // One rotation round can outlast a single retry wait (short-reset sleep,
+  // probe polls, then the 3-minute retry waits), so keep the hook bound aligned
+  // with the pending-waiter lifetime instead of cutting the round off.
+  waiterWaitMs: PENDING_MAX_AGE_MS,
+  autoWaveCooldownMs: AUTO_WAVE_COOLDOWN_MS,
+  autoWindowMs: AUTO_WINDOW_MS,
+  autoMaxWavesPerWindow: AUTO_MAX_WAVES_PER_WINDOW,
+  autoRotateMaxAttempts: AUTO_ROTATE_MAX_ATTEMPTS,
+  autoRotateRetryDelayMs: AUTO_ROTATE_RETRY_DELAY_MS,
+  autoSettleWaitMs: AUTO_SETTLE_WAIT_MS,
+  autoSettlePollMs: AUTO_SETTLE_POLL_MS,
+  autoParticipantCap: AUTO_PARTICIPANT_CAP,
+  autoParentMaxDepth: AUTO_PARENT_MAX_DEPTH,
+  autoTurnLatchMs: AUTO_TURN_LATCH_MS,
 }
 
 let timing: AutoRotateTiming = { ...DEFAULT_TIMING }
@@ -196,6 +238,25 @@ type RoundResult = {
 
 type EffectResult<A> = { readonly ok: true; readonly value: A } | { readonly ok: false; readonly error: unknown }
 
+type AutoResetTrigger = {
+  readonly sessionID: string
+  readonly url: string
+  readonly at: number
+  readonly model?: Model.Ref
+  readonly agent?: Agent.ID
+  readonly dispatch: EgressSnapshot
+}
+
+type AutoResetServices = {
+  readonly active: Effect.Effect<ReadonlySet<Session.ID>>
+}
+
+type RotateRunOptions = {
+  readonly isActive?: () => boolean
+  readonly waveUrl?: string
+  readonly waveDispatch?: EgressSnapshot
+}
+
 const state = {
   generation: 0,
   last: 0,
@@ -212,21 +273,38 @@ const state = {
   probing: new Set<string>(),
   probeDone: new Map<string, number>(),
   probeModel: undefined as Model.Ref | undefined,
+  probeAgent: undefined as Agent.ID | undefined,
 }
 
-type ProbeLastSpent = {
-  readonly ip?: string
-  readonly back_at?: number
+// Kept separate from the legacy waiter/controller state so a wave can clear
+// the legacy controller without disturbing its own single-flight guard or
+// generation counter.
+const autoState = {
+  generation: 0,
+  running: false,
+  pending: new Map<string, AutoResetTrigger>(),
+  // Last time each session was sent "continue". A trigger that arrived before
+  // that prompt is stale (the same failed request); a trigger after it is a
+  // real repeat limit and schedules another pass.
+  lastPromptAt: new Map<string, number>(),
+  waveCooldownUntil: 0,
+  waveWindow: [] as number[],
+  // Per-session, per-model latch: repeated 429s for the same model before the
+  // next prompt collapse into one trigger; another model is a separate event.
+  turnLatch: new Map<string, Map<string, number>>(),
+  settingsKey: undefined as string | undefined,
 }
 
-type ProbeStore = {
+export const PROBE_PENDING_DELETE_MAX = 16
+
+export type ProbeStore = {
   sid?: string
   model?: string
   day?: string
   count: number
   drop?: boolean
-  last_spent?: ProbeLastSpent
   recent: string[]
+  pendingDelete: string[]
 }
 
 type ProbeResult = {
@@ -234,11 +312,52 @@ type ProbeResult = {
   readonly backAt?: number
   readonly note?: string
   readonly sessionID?: string
+  /** The limit came from an already-used probe chat; retest the same address with a fresh chat. */
+  readonly reprobeFresh?: boolean
+  /** Whether the verdict came from a newly created probe chat (undefined when no chat was used). */
+  readonly freshChat?: boolean
 }
 
 let probeStore: ProbeStore | undefined
 
+type LimitPath = "fresh-live" | "cooldown" | "abandoned" | "rotate-queued"
+
+function warnLog(message: string): void {
+  console.warn(`[egress-auto-rotate] ${message}`)
+}
+
+function noteText(note: string | undefined): string {
+  if (!note) return ""
+  const compact = note
+    .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
+    .replace(/\bsk-[A-Za-z0-9_-]+/g, "[redacted]")
+    .replace(/\s+/g, " ")
+    .trim()
+  return compact.slice(0, 160)
+}
+
+function logProbeResult(probe: ProbeResult): void {
+  warnLog(
+    `probeResult probe=${probe.state} sessionID=${probe.sessionID ?? ""} freshChat=${probe.freshChat === undefined ? "unknown" : probe.freshChat} reprobeFresh=${probe.reprobeFresh === true} backAt=${probe.backAt ?? 0} note=${JSON.stringify(noteText(probe.note))}`,
+  )
+}
+
+function logQuotaRefusal(input: {
+  readonly sessionID: string
+  readonly dispatch: EgressSnapshot
+  readonly dispatchIdentity: string | undefined
+  readonly live: EgressSnapshot
+  readonly roundActive: boolean
+  readonly path: LimitPath
+  readonly resumedImmediate: boolean
+}): void {
+  warnLog(
+    `limit sessionID=${input.sessionID} dispatchMode=${input.dispatch.mode} dispatchIp=${input.dispatch.exitIp ?? ""} dispatchIdentity=${input.dispatchIdentity ?? ""} liveMode=${input.live.mode} liveIp=${input.live.exitIp ?? ""} livePhase=${input.live.phase} roundActive=${input.roundActive} path=${input.path} resumedImmediate=${input.resumedImmediate}`,
+  )
+}
+
 const sleepers = new Set<() => void>()
+const autoSleepers = new Set<() => void>()
 let rotateOverride: (() => Promise<RotationOutcome>) | undefined
 let controllerFailure: string | undefined
 
@@ -261,6 +380,30 @@ function cancellableSleep(ms: number): Promise<boolean> {
   })
 }
 
+function autoSleep(ms: number): Promise<boolean> {
+  if (ms <= 0) return Promise.resolve(false)
+  return new Promise((resolve) => {
+    let finished = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const finish = (cancelled: boolean) => {
+      if (finished) return
+      finished = true
+      if (timer !== undefined) clearTimeout(timer)
+      autoSleepers.delete(cancel)
+      resolve(cancelled)
+    }
+    const cancel = () => finish(true)
+    timer = setTimeout(() => finish(false), ms)
+    ;(timer as unknown as { unref?: () => void }).unref?.()
+    autoSleepers.add(cancel)
+  })
+}
+
+function cancelSleepers(): void {
+  for (const cancel of [...sleepers]) cancel()
+  sleepers.clear()
+}
+
 async function runSessionEffect<A>(effect: () => Effect.Effect<A, unknown>): Promise<EffectResult<A>> {
   try {
     const exit = await Effect.runPromiseExit(effect())
@@ -275,27 +418,27 @@ function probeStatePath(): string {
   return join(egressDataDir(), "ip-probe.json")
 }
 
+function sanitizePendingDelete(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set<string>()
+  const pending: string[] = []
+  for (const item of raw) {
+    if (pending.length >= PROBE_PENDING_DELETE_MAX) break
+    if (typeof item !== "string") continue
+    const id = item.trim()
+    if (!id || seen.has(id)) continue
+    seen.add(id)
+    pending.push(id)
+  }
+  return pending
+}
+
 function sanitizeProbeStore(raw: unknown): ProbeStore {
-  if (!raw || typeof raw !== "object") return { count: 0, recent: [] }
+  if (!raw || typeof raw !== "object") return { count: 0, recent: [], pendingDelete: [] }
   const value = raw as Record<string, unknown>
   const recent = Array.isArray(value.recent)
     ? value.recent.filter((item): item is string => typeof item === "string" && item !== "").slice(0, 5)
     : []
-  const last = value.last_spent
-  const lastIp =
-    last && typeof last === "object" && typeof (last as Record<string, unknown>).ip === "string"
-      ? ((last as Record<string, unknown>).ip as string)
-      : undefined
-  const lastSpent =
-    last && typeof last === "object"
-      ? {
-          ...(lastIp !== undefined ? { ip: canonicalEgressIdentity(lastIp) || lastIp } : {}),
-          ...(typeof (last as Record<string, unknown>).back_at === "number" &&
-          Number.isFinite((last as Record<string, unknown>).back_at as number)
-            ? { back_at: (last as Record<string, unknown>).back_at as number }
-            : {}),
-        }
-      : undefined
   const count = typeof value.count === "number" && Number.isFinite(value.count) ? Math.max(0, Math.floor(value.count)) : 0
   return {
     ...(typeof value.sid === "string" && value.sid ? { sid: value.sid } : {}),
@@ -303,8 +446,8 @@ function sanitizeProbeStore(raw: unknown): ProbeStore {
     ...(typeof value.day === "string" ? { day: value.day } : {}),
     count,
     ...(value.drop === true ? { drop: true } : {}),
-    ...(lastSpent && Object.keys(lastSpent).length > 0 ? { last_spent: lastSpent } : {}),
     recent,
+    pendingDelete: sanitizePendingDelete(value.pendingDelete),
   }
 }
 
@@ -313,18 +456,19 @@ function loadProbeStore(): ProbeStore {
   try {
     probeStore = sanitizeProbeStore(JSON.parse(readFileSync(probeStatePath(), "utf8")))
   } catch {
-    probeStore = { count: 0, recent: [] }
+    probeStore = { count: 0, recent: [], pendingDelete: [] }
   }
   return probeStore
 }
 
 function saveProbeStore(store: ProbeStore): void {
-  probeStore = store
+  const canonical = sanitizeProbeStore(store)
+  probeStore = canonical
   try {
     const file = probeStatePath()
     mkdirSync(dirname(file), { recursive: true })
     const temp = `${file}.${process.pid}.${Math.random().toString(36).slice(2, 8)}.tmp`
-    writeFileSync(temp, JSON.stringify(store, null, 2), { encoding: "utf8", mode: 0o600 })
+    writeFileSync(temp, JSON.stringify(canonical, null, 2), { encoding: "utf8", mode: 0o600 })
     renameSync(temp, file)
   } catch {
     /* probe persistence is best effort */
@@ -458,18 +602,15 @@ export function routeIsSpent(fails: number, limitStreak: number, autoRoute: bool
 export function classifyProbeError(error: ProbeError): "limit" | "retry" | "failed" {
   const type = typeof error?.type === "string" ? error.type : ""
   const message = typeof error?.message === "string" ? error.message.toLowerCase() : ""
-  if (
-    type.includes("free-limit") ||
-    message.includes("free usage limit") ||
-    message.includes("rate limit") ||
-    message.includes("too many requests")
-  )
-    return "limit"
+  if (type.includes("free-limit") || message.includes("free usage limit")) return "limit"
   if (
     type.includes("transport") ||
     message.includes("econnreset") ||
     message.includes("econnrefused") ||
-    message.includes("network error")
+    message.includes("network error") ||
+    type.includes("rate-limit") ||
+    message.includes("rate limit") ||
+    message.includes("too many requests")
   )
     return "retry"
   return "failed"
@@ -594,55 +735,75 @@ function isNotFound(error: unknown): boolean {
   return typeof value.message === "string" && /(?:not found|404)/i.test(value.message)
 }
 
-async function deleteProbeSession(ctx: ProbeContext, sessionID: string, gen: number): Promise<void> {
+async function deleteProbeSession(
+  ctx: ProbeContext,
+  sessionID: string,
+  gen: number,
+): Promise<"removed" | "queued" | "stopped"> {
   for (let attempt = 0; attempt < timing.probeDeleteAttempts; attempt++) {
     if (attempt > 0) {
       const cancelled = await cancellableSleep(timing.probeDeleteRetryMs)
-      if (cancelled || gen !== state.generation) return
+      if (cancelled || gen !== state.generation) return "stopped"
     }
+    if (gen !== state.generation) return "stopped"
+    const removed = await runSessionEffect(() => ctx.session.remove({ sessionID: Session.ID.make(sessionID) }))
+    if (removed.ok || isNotFound(removed.error)) {
+      if (gen === state.generation) {
+        const store = loadProbeStore()
+        if (store.pendingDelete.includes(sessionID)) {
+          saveProbeStore({ ...store, pendingDelete: store.pendingDelete.filter((id) => id !== sessionID) })
+        }
+      }
+      return "removed"
+    }
+  }
+  if (gen !== state.generation) return "stopped"
+  const store = loadProbeStore()
+  const pendingDelete = store.pendingDelete.includes(sessionID)
+    ? store.pendingDelete
+    : [...store.pendingDelete, sessionID].slice(-PROBE_PENDING_DELETE_MAX)
+  if (pendingDelete !== store.pendingDelete) saveProbeStore({ ...store, pendingDelete })
+  warnLog(`probe session ${sessionID} was not deleted; queued for cleanup (pending=${pendingDelete.length})`)
+  return "queued"
+}
+
+async function flushPendingProbeDeletes(ctx: ProbeContext, gen: number, skipID?: string): Promise<void> {
+  if (gen !== state.generation) return
+  const pending = loadProbeStore().pendingDelete.filter((id) => id !== skipID)
+  if (pending.length === 0) return
+  const removedIDs: string[] = []
+  for (const sessionID of pending) {
     if (gen !== state.generation) return
     const removed = await runSessionEffect(() => ctx.session.remove({ sessionID: Session.ID.make(sessionID) }))
-    if (removed.ok || isNotFound(removed.error)) return
+    if (gen !== state.generation) return
+    if (removed.ok || isNotFound(removed.error)) removedIDs.push(sessionID)
   }
-  if (gen === state.generation)
-    console.warn(`[egress-auto-rotate] probe session ${sessionID} was not deleted; cleanup will retry`)
+  if (removedIDs.length === 0 || gen !== state.generation) return
+  const removed = new Set(removedIDs)
+  const store = loadProbeStore()
+  const pendingDelete = store.pendingDelete.filter((id) => !removed.has(id))
+  if (pendingDelete.length !== store.pendingDelete.length) {
+    saveProbeStore({ ...store, pendingDelete })
+  }
 }
 
-function recordProbeSpent(ip: string, backAt: number | undefined): { drop: boolean } {
+async function discardProbeSession(ctx: ProbeContext, sessionID: string, gen: number): Promise<boolean> {
+  await deleteProbeSession(ctx, sessionID, gen)
+  if (gen !== state.generation) return false
   const store = loadProbeStore()
-  const last = store.last_spent
-  const identity = canonicalEgressIdentity(ip) || ip
-  if (
-    identity &&
-    last?.ip &&
-    last.ip !== identity &&
-    backAt &&
-    backAt > 0 &&
-    typeof last.back_at === "number" &&
-    last.back_at > 0 &&
-    Math.abs(last.back_at - backAt) <= timing.probeSameBackMs
-  ) {
-    // Different identities reporting the same back-at time means the probe
-    // chat itself is limited, not the address. Drop it and make a new one next time.
-    const next = { ...store, drop: true }
+  if (store.sid === sessionID) {
+    const next = { ...store }
     delete next.sid
-    delete next.last_spent
     saveProbeStore(next)
-    return { drop: true }
   }
-  saveProbeStore({
-    ...store,
-    last_spent: { ip: identity, ...(backAt !== undefined ? { back_at: backAt } : {}) },
-  })
-  return { drop: false }
+  await flushPendingProbeDeletes(ctx, gen, sessionID)
+  return gen === state.generation
 }
 
-function clearProbeLastSpent(): void {
+function requestFreshProbeSession(): void {
   const store = loadProbeStore()
-  if (!store.last_spent) return
-  const next = { ...store }
-  delete next.last_spent
-  saveProbeStore(next)
+  if (store.drop) return
+  saveProbeStore({ ...store, drop: true })
 }
 
 async function pollProbeAnswer(
@@ -676,7 +837,9 @@ async function pollProbeAnswer(
   return { state: "unknown", note: "no answer in time", sessionID }
 }
 
-async function probeOnce(ctx: ProbeContext, model: Model.Ref, gen: number, ip: string): Promise<ProbeResult> {
+async function probeOnce(ctx: ProbeContext, model: Model.Ref, gen: number): Promise<ProbeResult> {
+  if (gen !== state.generation) return { state: "stopped" }
+  await flushPendingProbeDeletes(ctx, gen)
   if (gen !== state.generation) return { state: "stopped" }
   const now = Date.now()
   const day = utcDay(now)
@@ -684,6 +847,7 @@ async function probeOnce(ctx: ProbeContext, model: Model.Ref, gen: number, ip: s
   const store = loadProbeStore()
   let sessionID = store.sid
   let baseline: ProbeBaseline = { count: 0, ids: new Set() }
+  let used = false
   const reusable =
     Boolean(sessionID) &&
     store.model === key &&
@@ -698,6 +862,8 @@ async function probeOnce(ctx: ProbeContext, model: Model.Ref, gen: number, ip: s
     if (gen !== state.generation) return { state: "stopped" }
     if (baselineResult.ok) {
       baseline = probeBaseline(probeMessages(baselineResult.value))
+      used = true
+      warnLog(`probeChat=reused sessionID=${sessionID}`)
     } else if (isNotFound(baselineResult.error)) {
       const next = { ...loadProbeStore() }
       delete next.sid
@@ -718,11 +884,15 @@ async function probeOnce(ctx: ProbeContext, model: Model.Ref, gen: number, ip: s
       const next = { ...loadProbeStore() }
       delete next.sid
       saveProbeStore(next)
+      await flushPendingProbeDeletes(ctx, gen, previous)
+      if (gen !== state.generation) return { state: "stopped" }
     }
+    const agent = state.probeAgent
     const created = await runSessionEffect(() =>
       ctx.session.create({
         title: PROBE_TITLE,
         model,
+        ...(agent ? { agent } : {}),
       }),
     )
     if (!created.ok) return { state: "failed", note: errorText(created.error) }
@@ -747,6 +917,7 @@ async function probeOnce(ctx: ProbeContext, model: Model.Ref, gen: number, ip: s
       drop: false,
       recent: [sessionID, ...current.recent.filter((id) => id !== sessionID)].slice(0, 5),
     })
+    warnLog(`probeChat=new sessionID=${sessionID}`)
     const archived = await runSessionEffect(() =>
       ctx.session.update({ sessionID: Session.ID.make(sessionID!), archived: true }),
     )
@@ -799,20 +970,21 @@ async function probeOnce(ctx: ProbeContext, model: Model.Ref, gen: number, ip: s
   saveProbeStore(latest.sid === activeID ? { ...latest, count: (latest.count ?? 0) + 1 } : latest)
 
   if (result.state === "limit") {
-    const { drop } = recordProbeSpent(ip, result.backAt)
-    if (drop) {
-      await deleteProbeSession(ctx, activeID, gen)
-      if (gen !== state.generation) return { state: "stopped" }
+    warnLog(`probeLimit sessionID=${activeID} usedChat=${used} reprobeFresh=${used}`)
+    if (used) {
+      if (!(await discardProbeSession(ctx, activeID, gen))) return { state: "stopped" }
       return {
         state: "unknown",
-        note: "the probe chat itself is limited; a new one will be made",
+        note: "the probe chat had already been used; testing this address with a fresh chat",
         sessionID: activeID,
+        reprobeFresh: true,
+        freshChat: false,
       }
     }
-    return result
+    if (!(await discardProbeSession(ctx, activeID, gen))) return { state: "stopped" }
+    return { ...result, freshChat: !used }
   }
-  if (result.state === "ok" || result.state === "unknown") clearProbeLastSpent()
-  return result
+  return { ...result, freshChat: !used }
 }
 
 async function waitForProbeReadiness(gen: number): Promise<"ready" | "direct" | "not-ready" | "stopped"> {
@@ -831,26 +1003,28 @@ async function waitForProbeReadiness(gen: number): Promise<"ready" | "direct" | 
   return "stopped"
 }
 
-async function probeOnceGated(
-  ctx: ProbeContext,
-  model: Model.Ref,
-  gen: number,
-  ip: string,
-): Promise<ProbeResult> {
+async function probeOnceGated(ctx: ProbeContext, model: Model.Ref, gen: number): Promise<ProbeResult> {
   const ready = await waitForProbeReadiness(gen)
   if (ready === "stopped") return { state: "stopped" }
   if (ready === "direct") return { state: "failed", note: "Direct mode has no tunnel to rotate." }
   if (ready === "not-ready") return { state: "retry", note: "Egress is not ready" }
-  return probeOnce(ctx, model, gen, ip)
+  return probeOnce(ctx, model, gen)
 }
 
-async function probeState(ctx: ProbeContext, model: Model.Ref, gen: number, ip: string): Promise<ProbeResult> {
-  let result = await probeOnceGated(ctx, model, gen, ip)
+async function probeState(ctx: ProbeContext, model: Model.Ref, gen: number): Promise<ProbeResult> {
+  let result = await probeOnceGated(ctx, model, gen)
   if (result.state === "stopped" || gen !== state.generation) return { state: "stopped" }
   if (result.state === "retry") {
     const cancelled = await cancellableSleep(timing.probeRetryDelayMs)
     if (cancelled || gen !== state.generation) return { state: "stopped" }
-    result = await probeOnceGated(ctx, model, gen, ip)
+    result = await probeOnceGated(ctx, model, gen)
+    if (result.state === "stopped" || gen !== state.generation) return { state: "stopped" }
+    if (result.state === "retry") result = { ...result, state: "failed" }
+  }
+  if (result.state === "unknown" && result.reprobeFresh) {
+    // The limit came from an already-used probe chat, so it says nothing about
+    // the address: retest the same address with a fresh chat before burning it.
+    result = await probeOnceGated(ctx, model, gen)
     if (result.state === "stopped" || gen !== state.generation) return { state: "stopped" }
     if (result.state === "retry") result = { ...result, state: "failed" }
   }
@@ -903,7 +1077,24 @@ async function waitForShortReset(backAt: number | undefined, gen: number): Promi
   return gen === state.generation
 }
 
-async function rotateUntilAnswer(ctx: ProbeContext, gen: number, mode: RotationMode): Promise<RoundResult> {
+async function rotateUntilAnswer(
+  ctx: ProbeContext,
+  gen: number,
+  mode: RotationMode,
+  run: RotateRunOptions = {},
+): Promise<RoundResult> {
+  const wave = run.waveUrl !== undefined
+  const active = () => {
+    if (gen !== state.generation) return false
+    if (run.isActive && !run.isActive()) return false
+    if (!wave) return true
+    const current = EgressSettings.resolved()
+    if (autoState.settingsKey !== undefined && autoResetSettingsKey(current) !== autoState.settingsKey) {
+      syncAutoResetSettings(current)
+      return false
+    }
+    return true
+  }
   const settings = EgressSettings.resolved()
   if (settings.egress === "direct") {
     const outcome: AutoRotateOutcome = {
@@ -933,7 +1124,10 @@ async function rotateUntilAnswer(ctx: ProbeContext, gen: number, mode: RotationM
     }
     return { ok: false, outcome, probe: "failed", tries: 0, stopped: true }
   }
-  const budget = Math.max(1, Math.floor(timing.rotationBudget))
+  const budget = wave
+    ? Math.max(1, Math.floor(timing.autoRotateMaxAttempts))
+    : Math.max(1, Math.floor(timing.rotationBudget))
+  const betweenAttemptsMs = wave ? Math.max(0, timing.autoRotateRetryDelayMs) : timing.attemptPauseMs
   const model = state.probeModel ?? Model.Ref.parse(PROBE_MODEL)
   const autoRoute = settings.autoRotate
   let tries = 0
@@ -955,13 +1149,20 @@ async function rotateUntilAnswer(ctx: ProbeContext, gen: number, mode: RotationM
 
   const pauseBeforeNext = async (outcome: RotationOutcome): Promise<RoundResult | undefined> => {
     if (tries >= budget) return undefined
+    if (wave) {
+      if (betweenAttemptsMs > 0) {
+        const cancelled = await cancellableSleep(betweenAttemptsMs)
+        if (cancelled || !active()) return stoppedWith(outcome, lastProbe)
+      }
+      return active() ? undefined : stoppedWith(outcome, lastProbe)
+    }
     const cancelled = await cancellableSleep(timing.attemptPauseMs)
-    if (cancelled || gen !== state.generation) return stoppedWith(outcome, lastProbe)
+    if (cancelled || !active()) return stoppedWith(outcome, lastProbe)
     return undefined
   }
 
   while (tries < budget) {
-    if (gen !== state.generation) {
+    if (!active()) {
       return {
         ok: false,
         outcome: lastOutcome ? { ...lastOutcome, ...(lastProbe ? { probe: lastProbe } : {}), tries } : undefined,
@@ -999,9 +1200,26 @@ async function rotateUntilAnswer(ctx: ProbeContext, gen: number, mode: RotationM
       }
       return { ok: false, outcome, probe: lastProbe, tries, stopped: true }
     }
+    if (wave && autoResetDispatchMode(currentSettings, run.waveDispatch!, run.waveUrl!) !== mode) {
+      const outcome: AutoRotateOutcome = {
+        status: "failed",
+        mode,
+        ip_before: lastOutcome?.ip_before ?? getEgressSnapshot().exitIp ?? null,
+        ip_after: null,
+        steps: [],
+        step: "mode",
+        error: `Egress is not ready to rotate ${mode}.`,
+        ...(lastProbe ? { probe: lastProbe } : {}),
+        tries,
+      }
+      return { ok: false, outcome, probe: lastProbe, tries, stopped: true }
+    }
     tries += 1
     const outcome = await safeRotate(mode)
-    if (gen !== state.generation) {
+    warnLog(
+      `rotate try=${tries} mode=${mode} ipBefore=${outcome.ip_before ?? ""} ipAfter=${outcome.ip_after ?? ""} status=${outcome.status} step=${outcome.step ?? ""} probe=${lastProbe ?? ""}`,
+    )
+    if (!active()) {
       return {
         ok: false,
         outcome: { ...outcome, ...(lastProbe ? { probe: lastProbe } : {}), tries },
@@ -1020,6 +1238,22 @@ async function rotateUntilAnswer(ctx: ProbeContext, gen: number, mode: RotationM
       }
       if (outcome.step === "mode" || outcome.step === "cancelled") {
         return stoppedWith(outcome, lastProbe)
+      }
+      if (wave) {
+        if (outcome.step === "not-running") return stoppedWith(outcome, lastProbe)
+        if (outcome.step === "same-ip" || outcome.step === "burned") {
+          const afterIdentity = canonicalEgressIdentity(outcome.ip_after)
+          if (afterIdentity) seen.add(afterIdentity)
+          lastProbe = "limit"
+          if (tries >= budget) {
+            return { ok: false, outcome: { ...outcome, probe: "limit", tries }, probe: "limit", tries }
+          }
+          const paused = await pauseBeforeNext(outcome)
+          if (paused) return paused
+          continue
+        }
+        lastProbe = "failed"
+        return { ok: false, outcome: { ...outcome, probe: "failed", tries }, probe: "failed", tries }
       }
       if (outcome.step === "same-ip" || outcome.step === "burned") {
         const result: AutoRotateOutcome = { ...outcome, ...(lastProbe ? { probe: lastProbe } : {}), tries }
@@ -1043,12 +1277,25 @@ async function rotateUntilAnswer(ctx: ProbeContext, gen: number, mode: RotationM
       // The exit address did not change, so there is nothing new to probe.
       const sameIdentity = canonicalEgressIdentity(outcome.ip_after ?? outcome.ip_before)
       if (sameIdentity) seen.add(sameIdentity)
+      if (wave) {
+        lastProbe = "limit"
+        if (tries >= budget) {
+          return { ok: false, outcome: { ...outcome, probe: "limit", tries }, probe: "limit", tries }
+        }
+        const paused = await pauseBeforeNext(outcome)
+        if (paused) return paused
+        continue
+      }
       fails += 1
       limitStreak = 0
       if (routeIsSpent(fails, limitStreak, autoRoute)) break
       const paused = await pauseBeforeNext(outcome)
       if (paused) return paused
       continue
+    }
+    if (wave && outcome.status !== "rotated") {
+      lastProbe = "failed"
+      return { ok: false, outcome: { ...outcome, probe: "failed", tries }, probe: "failed", tries }
     }
 
     const ip = outcome.ip_after ?? getEgressSnapshot().exitIp ?? ""
@@ -1057,6 +1304,15 @@ async function rotateUntilAnswer(ctx: ProbeContext, gen: number, mode: RotationM
       // A fresh-looking rotation that still lands in a spent /64 (or reuses an
       // address from this round) must not be probed; move on instead.
       seen.add(identity)
+      if (wave) {
+        lastProbe = "limit"
+        if (tries >= budget) {
+          return { ok: false, outcome: { ...outcome, probe: "limit", tries }, probe: "limit", tries }
+        }
+        const paused = await pauseBeforeNext(outcome)
+        if (paused) return paused
+        continue
+      }
       fails += 1
       limitStreak = 0
       if (routeIsSpent(fails, limitStreak, autoRoute)) break
@@ -1065,12 +1321,38 @@ async function rotateUntilAnswer(ctx: ProbeContext, gen: number, mode: RotationM
       continue
     }
     if (identity) seen.add(identity)
-    let probe = await probeState(ctx, model, gen, ip)
-    if (gen !== state.generation || probe.state === "stopped") return stoppedWith(outcome, "stopped")
+    requestFreshProbeSession()
+    let probe = await probeState(ctx, model, gen)
+    logProbeResult(probe)
+    if (!active() || probe.state === "stopped") return stoppedWith(outcome, "stopped")
+    if (wave) {
+      if (probe.state === "limit") {
+        warnLog(`burnIp=${ip} reason=probe-limit mode=${mode}`)
+        burnEgressIp(ip, "quota limit", mode)
+        lastProbe = "limit"
+        if (tries >= budget) {
+          return { ok: false, outcome: { ...outcome, probe: "limit", tries }, probe: "limit", tries }
+        }
+        requestFreshProbeSession()
+        const paused = await pauseBeforeNext(outcome)
+        if (paused) return paused
+        continue
+      }
+      if (probe.state === "ok") {
+        return { ok: true, outcome: { ...outcome, probe: "ok", tries }, probe: "ok", tries }
+      }
+      if (probe.state === "unknown") {
+        if (!active()) return stoppedWith(outcome, "stopped")
+        return { ok: true, outcome: { ...outcome, probe: "unknown", tries }, probe: "unknown", tries }
+      }
+      lastProbe = "failed"
+      return { ok: false, outcome: { ...outcome, probe: "failed", tries }, probe: "failed", tries }
+    }
     if (probe.state === "limit" && (await waitForShortReset(probe.backAt, gen))) {
-      if (gen !== state.generation) return stoppedWith(outcome, "stopped")
-      probe = await probeState(ctx, model, gen, ip)
-      if (gen !== state.generation || probe.state === "stopped") return stoppedWith(outcome, "stopped")
+      if (!active()) return stoppedWith(outcome, "stopped")
+      probe = await probeState(ctx, model, gen)
+      logProbeResult(probe)
+      if (!active() || probe.state === "stopped") return stoppedWith(outcome, "stopped")
     }
     // Any error or missing answer from the probe is treated as unknown: resume the
     // waiting chats directly instead of rotating further.
@@ -1098,7 +1380,10 @@ async function rotateUntilAnswer(ctx: ProbeContext, gen: number, mode: RotationM
       }
       return { ok: true, outcome: { ...outcome, probe: "unknown", tries }, probe: "unknown", tries }
     }
-    if (verdict === "limit") burnEgressIp(ip, "quota limit", mode)
+    if (verdict === "limit") {
+      warnLog(`burnIp=${ip} reason=probe-limit mode=${mode}`)
+      burnEgressIp(ip, "quota limit", mode)
+    }
     limitStreak += 1
     fails = 0
     if (routeIsSpent(fails, limitStreak, autoRoute)) break
@@ -1165,9 +1450,13 @@ function settlePending(outcome: AutoRotateOutcome | undefined, mode?: RotationMo
     waiter.settled = true
     // Never hand a different tunnel's outcome to a waiter: that would resume
     // the chat under the wrong egress mode.
-    if (outcome && (mode === undefined || waiter.mode === mode)) {
-      state.ready.set(waiter.sessionID, { outcome, mode: waiter.mode, at })
-      waiter.resolve(outcome)
+    const settleOutcome = outcome && (mode === undefined || waiter.mode === mode) ? outcome : undefined
+    warnLog(
+      `settle sessionID=${waiter.sessionID} hasOutcome=${settleOutcome !== undefined} probe=${outcome?.probe ?? ""} mode=${waiter.mode}`,
+    )
+    if (settleOutcome) {
+      state.ready.set(waiter.sessionID, { outcome: settleOutcome, mode: waiter.mode, at })
+      waiter.resolve(settleOutcome)
     } else {
       waiter.resolve(undefined)
     }
@@ -1198,6 +1487,7 @@ function createWaiter(sessionID: string, mode: RotationMode): Waiter {
 /** Bound how long a retry hook can block on a rotation so a session never stays WORKING forever. */
 function waitForWaiter(waiter: Waiter): Promise<AutoRotateOutcome | undefined> {
   const max = Math.max(1, timing.waiterWaitMs)
+  const started = Date.now()
   return new Promise((resolve) => {
     let done = false
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -1217,7 +1507,12 @@ function waitForWaiter(waiter: Waiter): Promise<AutoRotateOutcome | undefined> {
       }
       resolve(outcome)
     }
-    timer = setTimeout(() => finish(undefined), max)
+    timer = setTimeout(() => {
+      warnLog(
+        `waiterTimeout sessionID=${waiter.sessionID} waitedMs=${Date.now() - started} pendingSize=${state.pending.size}`,
+      )
+      finish(undefined)
+    }, max)
     ;(timer as unknown as { unref?: () => void }).unref?.()
     waiter.promise.then(finish)
   })
@@ -1329,6 +1624,9 @@ async function runController(ctx: ProbeContext, gen: number): Promise<void> {
     } finally {
       state.roundActive = false
     }
+    warnLog(
+      `round result=${result.ok ? "ok" : "failed"} probe=${result.probe ?? ""} tries=${result.tries} rateLimited=${result.rateLimited === true} paused=${result.paused === true} stopped=${result.stopped === true}`,
+    )
     if (gen !== state.generation) return
     if (result.ok) {
       state.retries = 0
@@ -1343,6 +1641,7 @@ async function runController(ctx: ProbeContext, gen: number): Promise<void> {
     const retry = !result.rateLimited && !result.paused && shouldRetryRotation(result, hasPending(), state.retries)
     if (retry) {
       state.retries += 1
+      warnLog(`roundRetry retries=${state.retries} pendingSize=${state.pending.size}`)
       console.warn("[egress-auto-rotate] no working address yet; waiting chats stay paused, trying again in 3 minutes")
       state.retryWaiting = true
       let waited: "done" | "empty" | "cancelled"
@@ -1387,14 +1686,16 @@ function requestRotation(
   ctx: ProbeContext,
   sessionID: string,
   model: Model.Ref | undefined,
+  agent: Agent.ID | undefined,
   resume: boolean,
   mode: RotationMode,
-): void {
+): "abandoned" | "cooldown" | "rotate-queued" {
   const current = Date.now()
   pruneReady(current)
   pruneProbeDone(current)
   prunePending(current)
   if (model) state.probeModel = model
+  if (agent) state.probeAgent = agent
   const live = rotationMode(EgressSettings.resolved(), getEgressSnapshot(), {
     allowRotating: state.roundActive,
   })
@@ -1403,14 +1704,14 @@ function requestRotation(
     // must not start or rotate anything, and must not leave a stale waiter
     // that a retry hook could resume from.
     abandonWaiter(sessionID)
-    return
+    return "abandoned"
   }
   if (inCooldown(current)) {
     // Do not queue another doomed rotation or leave chats waiting while a
     // WARP registration backoff or hourly cap is active.
     state.rotationRequested = false
     settlePending(undefined)
-    return
+    return "cooldown"
   }
   if (resume && sessionID) {
     const existing = state.pending.get(sessionID)
@@ -1426,14 +1727,15 @@ function requestRotation(
   if (state.controller) {
     if (state.roundActive || state.retryWaiting) {
       if (!resume || !sessionID) state.rotationRequested = true
-      return
+      return "rotate-queued"
     }
     state.rotationRequested = true
-    return
+    return "rotate-queued"
   }
   state.rotationRequested = true
   state.retries = 0
   ensureController(ctx)
+  return "rotate-queued"
 }
 
 function isOpencodeURL(url: string): boolean {
@@ -1469,6 +1771,455 @@ function liveMovedToFreshIdentity(
   return !isBurnedIp(liveIdentity)
 }
 
+function autoResetLog(line: string): void {
+  writeDiag(`[auto-reset] ${line}`)
+}
+
+function autoResetSettingsKey(settings: EgressSettings.Resolved): string {
+  return [
+    settings.autoReset,
+    settings.autoRotate,
+    settings.egress,
+    settings.warpProtocol,
+    settings.resumeAfterRotation,
+    settings.autoRotateMaxPerHour,
+    settings.egressIdentity,
+  ].join("|")
+}
+
+function clearAutoResetState(): void {
+  for (const cancel of [...autoSleepers]) cancel()
+  autoSleepers.clear()
+  autoState.generation += 1
+  autoState.running = false
+  autoState.pending.clear()
+  autoState.lastPromptAt.clear()
+  autoState.waveCooldownUntil = 0
+  autoState.waveWindow.length = 0
+  autoState.turnLatch.clear()
+  autoState.settingsKey = undefined
+}
+
+function syncAutoResetSettings(settings: EgressSettings.Resolved): boolean {
+  const key = autoResetSettingsKey(settings)
+  const previous = autoState.settingsKey
+  if (previous === undefined) {
+    autoState.settingsKey = key
+    return true
+  }
+  if (previous === key) return true
+  const wasActive = autoState.running || autoState.pending.size > 0
+  clearAutoResetState()
+  if (wasActive) {
+    cancelSleepers()
+    state.generation += 1
+  }
+  autoState.settingsKey = key
+  autoResetLog("settings changed; wave state reset")
+  return false
+}
+
+function autoResetDispatchMode(
+  settings: Pick<EgressSettings.Resolved, "autoRotate" | "egress">,
+  dispatch: EgressSnapshot,
+  url: string,
+): RotationMode | undefined {
+  if (!settings.autoRotate) return undefined
+  const mode = rotationMode(settings, dispatch, { allowRotating: true })
+  if (!mode) return undefined
+  const decision = decideRoute(dispatch.mode, url, dispatch)
+  if (decision.route !== mode || decision.reason === "not-ready") return undefined
+  return mode
+}
+
+function autoResetLiveMode(url: string): RotationMode | undefined {
+  const settings = EgressSettings.resolved()
+  if (!settings.autoRotate) return undefined
+  const snapshot = getEgressSnapshot()
+  const mode = rotationMode(settings, snapshot, { allowRotating: true })
+  if (!mode) return undefined
+  const decision = decideRoute(snapshot.mode, url, snapshot)
+  if (decision.route !== mode || decision.reason === "not-ready") return undefined
+  return mode
+}
+
+function autoWaveLimit(): number {
+  return Math.max(1, Math.floor(timing.autoMaxWavesPerWindow))
+}
+
+function pruneAutoResetState(now: number): void {
+  const cutoff = now - Math.max(0, timing.autoWindowMs)
+  for (const [id, at] of autoState.lastPromptAt) {
+    if (at <= cutoff) autoState.lastPromptAt.delete(id)
+  }
+  for (const [sessionID, models] of autoState.turnLatch) {
+    for (const [modelName, at] of models) {
+      if (now - at >= Math.max(0, timing.autoTurnLatchMs)) models.delete(modelName)
+    }
+    if (models.size === 0) autoState.turnLatch.delete(sessionID)
+  }
+  while (autoState.waveWindow.length > 0 && autoState.waveWindow[0]! <= cutoff) autoState.waveWindow.shift()
+}
+
+function autoResetWindowExhausted(now: number): boolean {
+  pruneAutoResetState(now)
+  return autoState.waveWindow.length >= autoWaveLimit()
+}
+
+function scheduleAutoReset(
+  ctx: ProbeContext,
+  services: AutoResetServices,
+  sessionID: string,
+  url: string,
+  model: Model.Ref | undefined,
+  agent: Agent.ID | undefined,
+  dispatch: EgressSnapshot,
+): void {
+  const now = Date.now()
+  pruneAutoResetState(now)
+  if (autoState.waveWindow.length >= autoWaveLimit()) {
+    autoResetLog(
+      `skip session=${sessionID} reason=window-exhausted max=${autoWaveLimit()} window_ms=${Math.max(0, timing.autoWindowMs)}`,
+    )
+    return
+  }
+  const lastPrompt = autoState.lastPromptAt.get(sessionID)
+  if (lastPrompt !== undefined && now <= lastPrompt) {
+    autoResetLog(`skip session=${sessionID} reason=stale-trigger`)
+    return
+  }
+  if (!autoResetDispatchMode(EgressSettings.resolved(), dispatch, url)) {
+    autoResetLog(
+      `skip session=${sessionID} reason=no-mode dispatchMode=${dispatch.mode} dispatchIp=${dispatch.exitIp ?? ""}`,
+    )
+    return
+  }
+  const modelName = model ? modelKey(model) : "unknown"
+  const latches = autoState.turnLatch.get(sessionID)
+  const latchAt = latches?.get(modelName)
+  if (latchAt !== undefined && now - latchAt < Math.max(0, timing.autoTurnLatchMs)) {
+    autoResetLog(`skip session=${sessionID} reason=turn-latch model=${modelName}`)
+    return
+  }
+  if (latches) latches.set(modelName, now)
+  else autoState.turnLatch.set(sessionID, new Map([[modelName, now]]))
+  const existing = autoState.pending.get(sessionID)
+  if (!existing || now >= existing.at) {
+    autoState.pending.set(sessionID, {
+      sessionID,
+      url,
+      at: now,
+      ...(model ? { model } : {}),
+      ...(agent ? { agent } : {}),
+      dispatch,
+    })
+  }
+  autoResetLog(
+    `trigger session=${sessionID} model=${modelName} dispatchMode=${dispatch.mode} dispatchIp=${dispatch.exitIp ?? ""}`,
+  )
+  if (autoState.running) return
+  autoState.running = true
+  const gen = autoState.generation
+  void runAutoResetLoop(ctx, services, gen).catch((error: unknown) => {
+    autoResetLog(`wave failed: ${errorText(error)}`)
+    console.warn(`[auto-reset] wave failed: ${String(error)}`)
+  })
+}
+
+async function runAutoResetLoop(ctx: ProbeContext, services: AutoResetServices, gen: number): Promise<void> {
+  try {
+    while (gen === autoState.generation) {
+      if (autoState.pending.size === 0) return
+      const wait = autoState.waveCooldownUntil - Date.now()
+      if (wait > 0) {
+        const cancelled = await autoSleep(wait)
+        if (cancelled || gen !== autoState.generation) return
+      }
+      const at = Date.now()
+      if (autoResetWindowExhausted(at)) {
+        autoResetLog(`pass skipped reason=window-exhausted max=${autoWaveLimit()} window_ms=${Math.max(0, timing.autoWindowMs)}`)
+        autoState.pending.clear()
+        return
+      }
+      const configured = EgressSettings.resolved()
+      if (autoState.settingsKey !== undefined && autoResetSettingsKey(configured) !== autoState.settingsKey) {
+        syncAutoResetSettings(configured)
+        return
+      }
+      const batch: AutoResetTrigger[] = []
+      for (const [sessionID, trigger] of [...autoState.pending.entries()]) {
+        autoState.pending.delete(sessionID)
+        if (trigger.at <= (autoState.lastPromptAt.get(sessionID) ?? 0)) continue
+        batch.push(trigger)
+      }
+      if (batch.length === 0) continue
+      autoState.waveCooldownUntil = at + Math.max(0, timing.autoWaveCooldownMs)
+      autoState.waveWindow.push(at)
+      await runAutoResetPass(ctx, services, gen, batch)
+    }
+  } finally {
+    if (gen === autoState.generation) autoState.running = false
+  }
+}
+
+async function runAutoResetPass(
+  ctx: ProbeContext,
+  services: AutoResetServices,
+  gen: number,
+  triggers: ReadonlyArray<AutoResetTrigger>,
+): Promise<void> {
+  if (gen !== autoState.generation) return
+  const settings = EgressSettings.resolved()
+  const candidates: Array<{ readonly trigger: AutoResetTrigger; readonly mode: RotationMode }> = []
+  for (const trigger of triggers) {
+    const mode = autoResetDispatchMode(settings, trigger.dispatch, trigger.url)
+    if (!mode) {
+      autoResetLog(
+        `skip session=${trigger.sessionID} reason=no-mode dispatchMode=${trigger.dispatch.mode} dispatchIp=${trigger.dispatch.exitIp ?? ""}`,
+      )
+      continue
+    }
+    candidates.push({ trigger, mode })
+  }
+  if (candidates.length === 0) {
+    const triggerIDs = triggers.map((trigger) => trigger.sessionID)
+    autoResetLog(`triggers=${triggerIDs.join(",")} skip=no-mode`)
+    return
+  }
+  const mode = candidates[0]!.mode
+  const selected: AutoResetTrigger[] = []
+  for (const candidate of candidates) {
+    if (candidate.mode === mode) {
+      selected.push(candidate.trigger)
+      continue
+    }
+    autoResetLog(
+      `skip session=${candidate.trigger.sessionID} reason=mode-mismatch mode=${candidate.mode} selected=${mode} dispatchMode=${candidate.trigger.dispatch.mode} dispatchIp=${candidate.trigger.dispatch.exitIp ?? ""}`,
+    )
+  }
+  const url = selected[0]?.url ?? ""
+  const triggerIDs = selected.map((trigger) => trigger.sessionID)
+  const firstTrigger = selected[0]!
+  const liveMode = autoResetLiveMode(url)
+  if (liveMode !== mode) {
+    const live = getEgressSnapshot()
+    autoResetLog(
+      `triggers=${triggerIDs.join(",")} mode=${mode} skip=live-mode-mismatch liveMode=${liveMode ?? "none"} liveModeSnapshot=${live.mode} livePhase=${live.phase} liveIp=${live.exitIp ?? ""} dispatchMode=${firstTrigger.dispatch.mode} dispatchIp=${firstTrigger.dispatch.exitIp ?? ""}`,
+    )
+    return
+  }
+  // Clear only the legacy controller's temporary state; the wave has its own
+  // generation and must not clear burned IPs, usage history, or the DB.
+  clearAutoRotateState()
+  if (gen !== autoState.generation) return
+  const probeModel = selected.find((trigger) => trigger.model)?.model
+  const probeAgent = selected.find((trigger) => trigger.agent)?.agent
+  if (probeModel) state.probeModel = probeModel
+  if (probeAgent) state.probeAgent = probeAgent
+  requestFreshProbeSession()
+  const burnedIdentities = new Set<string>()
+  for (const trigger of selected) {
+    const dispatchIdentity = canonicalEgressIdentity(trigger.dispatch.exitIp)
+    if (!dispatchIdentity || burnedIdentities.has(dispatchIdentity)) continue
+    burnedIdentities.add(dispatchIdentity)
+    burnEgressIp(trigger.dispatch.exitIp, "quota limit", mode)
+  }
+  const runGen = state.generation
+  const ipBefore = firstTrigger.dispatch.exitIp ?? null
+  const live = getEgressSnapshot()
+  const liveIdentity = canonicalEgressIdentity(live.exitIp)
+  const freshLive =
+    burnedIdentities.size > 0 &&
+    live.mode === mode &&
+    (live.phase === "ready" || live.phase === "active") &&
+    !live.error &&
+    Boolean(liveIdentity) &&
+    !burnedIdentities.has(liveIdentity) &&
+    !isBurnedIp(liveIdentity)
+  let egress: AutoRotateOutcome | undefined
+  let probe: ProbeState | undefined
+  let rounds = 0
+  if (freshLive) {
+    const model = state.probeModel ?? Model.Ref.parse(PROBE_MODEL)
+    const result = await probeState(ctx, model, runGen)
+    logProbeResult(result)
+    if (gen !== autoState.generation) {
+      autoResetLog(`pass triggers=${triggerIDs.join(",")} cancelled`)
+      return
+    }
+    if (result.state === "ok" || result.state === "unknown") {
+      egress = {
+        status: "rotated",
+        mode,
+        ip_before: ipBefore,
+        ip_after: live.exitIp ?? null,
+        steps: [],
+        probe: result.state,
+        tries: 0,
+      }
+      probe = result.state
+      rounds = 0
+    } else if (result.state === "limit") {
+      warnLog(`burnIp=${live.exitIp ?? ""} reason=fresh-live-limit mode=${mode}`)
+      burnEgressIp(live.exitIp, "quota limit", mode)
+      const rotated = await rotateUntilAnswer(ctx, runGen, mode, {
+        waveUrl: url,
+        waveDispatch: firstTrigger.dispatch,
+        isActive: () => gen === autoState.generation,
+      })
+      egress = rotated.outcome
+      probe = rotated.probe
+      rounds = rotated.tries
+      if (gen !== autoState.generation) {
+        autoResetLog(`pass triggers=${triggerIDs.join(",")} cancelled`)
+        return
+      }
+    } else {
+      if (runGen !== state.generation) {
+        autoResetLog(`pass triggers=${triggerIDs.join(",")} cancelled`)
+        return
+      }
+      egress = {
+        status: "failed",
+        mode,
+        ip_before: ipBefore,
+        ip_after: live.exitIp ?? null,
+        steps: [],
+        step: "probe",
+        probe: "failed",
+        tries: 0,
+      }
+      probe = "failed"
+      rounds = 0
+    }
+  } else {
+    const result = await rotateUntilAnswer(ctx, runGen, mode, {
+      waveUrl: url,
+      waveDispatch: firstTrigger.dispatch,
+      isActive: () => gen === autoState.generation,
+    })
+    egress = result.outcome
+    probe = result.probe
+    rounds = result.tries
+    if (gen !== autoState.generation) {
+      autoResetLog(`pass triggers=${triggerIDs.join(",")} cancelled`)
+      return
+    }
+  }
+  const summary = `triggers=${triggerIDs.join(",")} mode=${mode} egress=${egress?.status ?? "none"} probe=${probe ?? "none"} rounds=${rounds}`
+  const canPrompt =
+    egress?.status === "rotated" && (probe === "ok" || probe === "unknown")
+  if (!canPrompt) {
+    autoResetLog(`${summary} skip=no-prompt verdict=${probe ?? "none"}`)
+    return
+  }
+  const active = await waitForAutoResetSettle(services, gen, triggerIDs)
+  if (gen !== autoState.generation) return
+  const participants = await collectAutoResetParticipants(ctx, gen, selected, active)
+  if (gen !== autoState.generation) return
+  autoResetLog(`${summary} verdict=${probe ?? "none"} participants=${participants.join(",") || "none"}`)
+  for (const sessionID of participants) {
+    if (gen !== autoState.generation) return
+    const now = Date.now()
+    autoState.lastPromptAt.set(sessionID, now)
+    autoState.turnLatch.delete(sessionID)
+    const prompted = await runSessionEffect(() =>
+      ctx.session.prompt({ sessionID: Session.ID.make(sessionID), text: AUTO_PROMPT_TEXT }),
+    )
+    if (!prompted.ok) {
+      console.warn(`[auto-reset] prompt failed for ${sessionID}: ${errorText(prompted.error)}`)
+    }
+  }
+}
+
+async function readActiveSessions(services: AutoResetServices): Promise<ReadonlySet<string>> {
+  const result = await runSessionEffect(() => services.active)
+  if (!result.ok) return new Set()
+  return new Set(Array.from(result.value, (id) => String(id)))
+}
+
+async function waitForAutoResetSettle(
+  services: AutoResetServices,
+  gen: number,
+  triggerIDs: ReadonlyArray<string>,
+): Promise<ReadonlySet<string>> {
+  const waitMs = Math.max(0, timing.autoSettleWaitMs)
+  const pollMs = Math.max(1, timing.autoSettlePollMs)
+  const deadline = Date.now() + waitMs
+  const waiting = new Set(triggerIDs)
+  let active = await readActiveSessions(services)
+  while (gen === autoState.generation) {
+    let busy = false
+    for (const id of waiting) {
+      if (active.has(id)) {
+        busy = true
+        break
+      }
+    }
+    if (!busy) return active
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) return active
+    const cancelled = await autoSleep(Math.min(pollMs, remaining))
+    if (cancelled || gen !== autoState.generation) return active
+    active = await readActiveSessions(services)
+  }
+  return active
+}
+
+async function resolveAutoResetRoot(
+  ctx: ProbeContext,
+  gen: number,
+  sessionID: string,
+): Promise<string | undefined> {
+  if (isProbeSessionID(sessionID)) return undefined
+  const maxDepth = Math.max(0, Math.floor(timing.autoParentMaxDepth))
+  let current = sessionID
+  for (let depth = 0; ; depth += 1) {
+    const result = await runSessionEffect(() => ctx.session.get({ sessionID: Session.ID.make(current) }))
+    if (gen !== autoState.generation) return undefined
+    if (!result.ok) return undefined
+    const parentID = (result.value as { readonly parentID?: unknown } | undefined)?.parentID
+    if (parentID === undefined || parentID === null) return current
+    if (depth >= maxDepth) return undefined
+    const parent = String(parentID)
+    if (parent === current || isProbeSessionID(parent)) return undefined
+    current = parent
+  }
+}
+
+async function collectAutoResetParticipants(
+  ctx: ProbeContext,
+  gen: number,
+  triggers: ReadonlyArray<AutoResetTrigger>,
+  active: ReadonlySet<string>,
+): Promise<string[]> {
+  const cap = Math.max(1, Math.floor(timing.autoParticipantCap))
+  const participants: string[] = []
+  const seen = new Set<string>()
+  const add = (id: string): void => {
+    if (participants.length >= cap || seen.has(id)) return
+    seen.add(id)
+    participants.push(id)
+  }
+  for (const trigger of triggers) {
+    if (participants.length >= cap) break
+    const sessionID = trigger.sessionID
+    if (isProbeSessionID(sessionID) || seen.has(sessionID)) continue
+    const existing = await runSessionEffect(() => ctx.session.get({ sessionID: Session.ID.make(sessionID) }))
+    if (gen !== autoState.generation) return participants
+    if (!existing.ok) continue
+    add(sessionID)
+  }
+  for (const id of active) {
+    if (participants.length >= cap) break
+    const root = await resolveAutoResetRoot(ctx, gen, id)
+    if (gen !== autoState.generation) return participants
+    if (root === undefined) continue
+    add(root)
+  }
+  return participants
+}
+
 export type AutoRotateTestOverrides = {
   readonly timing?: Partial<AutoRotateTiming>
   readonly rotate?: () => Promise<RotationOutcome>
@@ -1489,6 +2240,7 @@ function clearAutoRotateState(): void {
   state.cooldownMode = undefined
   state.controller = undefined
   state.probeModel = undefined
+  state.probeAgent = undefined
   controllerFailure = undefined
   const waiters = [...state.pending.values()]
   state.pending.clear()
@@ -1512,11 +2264,24 @@ function clearAutoRotateState(): void {
  */
 export function resetAutoRotateState(): void {
   clearAutoRotateState()
+  clearAutoResetState()
+}
+
+/** Test seam for the persisted probe store without touching session or file helpers directly. */
+export const _probeStoreForTests = {
+  sanitize: sanitizeProbeStore,
+  load: loadProbeStore,
+  save: saveProbeStore,
+  reload(): ProbeStore {
+    probeStore = undefined
+    return loadProbeStore()
+  },
 }
 
 /** Test seam: clear module state and pending waits without touching processes. */
 export function _resetAutoRotateForTests(overrides: AutoRotateTestOverrides = {}): void {
   clearAutoRotateState()
+  clearAutoResetState()
   timing = { ...DEFAULT_TIMING, ...overrides.timing }
   rotateOverride = overrides.rotate
   controllerFailure = overrides.failController
@@ -1525,6 +2290,8 @@ export function _resetAutoRotateForTests(overrides: AutoRotateTestOverrides = {}
 export const Plugin = define({
   id: "egress.auto-rotate",
   effect: Effect.fn("EgressAutoRotatePlugin")(function* (ctx) {
+    const sessionService = yield* Session.Service
+    const services: AutoResetServices = { active: sessionService.active }
     const hook = (event: SessionHooks["http.response"]) =>
       Effect.gen(function* () {
         const sessionID = String(event.sessionID)
@@ -1537,16 +2304,33 @@ export const Plugin = define({
         if (!QUOTA_BODY.test(body)) return
 
         const settings = EgressSettings.resolved()
-        if (!settings.autoRotate) return
+        syncAutoResetSettings(settings)
         // The response may arrive after another request already rotated to a
         // fresh tunnel. Attribute the refusal to the exit identity this request
         // actually left on so the newly rotated tunnel is not burned.
         const dispatch = boundRequestEgress(event.request) ?? getEgressSnapshot()
+        if (settings.autoReset) {
+          // Default path: schedule a single-flight wave that rotates, probes,
+          // and then prompts "continue" into the refused chats. The hook
+          // returns immediately so the failed request can settle first.
+          scheduleAutoReset(ctx, services, sessionID, event.request.url, event.model, event.agent, dispatch)
+          return
+        }
+        if (!settings.autoRotate) return
         const mode = rotationMode(settings, dispatch, { allowRotating: state.roundActive })
         if (!mode) {
           // Direct mode, a settings/snapshot mismatch, or a failed/off tunnel:
           // never burn the current IP or start/rotate a tunnel from here.
           abandonWaiter(sessionID)
+          logQuotaRefusal({
+            sessionID,
+            dispatch,
+            dispatchIdentity: canonicalEgressIdentity(dispatch.exitIp),
+            live: getEgressSnapshot(),
+            roundActive: state.roundActive,
+            path: "abandoned",
+            resumedImmediate: false,
+          })
           return
         }
         const decision = decideRoute(dispatch.mode, event.request.url, dispatch)
@@ -1554,6 +2338,15 @@ export const Plugin = define({
           // The request actually left Direct (NO_PROXY, loopback/private, or
           // a non-Tor host), so rotating the tunnel would burn the wrong mode.
           abandonWaiter(sessionID)
+          logQuotaRefusal({
+            sessionID,
+            dispatch,
+            dispatchIdentity: canonicalEgressIdentity(dispatch.exitIp),
+            live: getEgressSnapshot(),
+            roundActive: state.roundActive,
+            path: "abandoned",
+            resumedImmediate: false,
+          })
           return
         }
 
@@ -1576,6 +2369,7 @@ export const Plugin = define({
           const now = Date.now()
           pruneReady(now)
           const waiter = state.pending.get(sessionID)
+          const resumedImmediate = Boolean(waiter && waiter.mode === mode && !waiter.settled)
           if (waiter && waiter.mode === mode) {
             state.pending.delete(sessionID)
             if (!waiter.settled) {
@@ -1586,72 +2380,138 @@ export const Plugin = define({
             abandonWaiter(sessionID)
           }
           state.ready.set(sessionID, { outcome, mode, at: now })
+          logQuotaRefusal({
+            sessionID,
+            dispatch,
+            dispatchIdentity,
+            live,
+            roundActive: state.roundActive,
+            path: "fresh-live",
+            resumedImmediate,
+          })
           return
         }
-        requestRotation(
-          ctx,
+        const path = requestRotation(ctx, sessionID, event.model, event.agent, settings.resumeAfterRotation, mode)
+        logQuotaRefusal({
           sessionID,
-          (event as { readonly model?: Model.Ref }).model,
-          settings.resumeAfterRotation,
-          mode,
-        )
+          dispatch,
+          dispatchIdentity,
+          live,
+          roundActive: state.roundActive,
+          path,
+          resumedImmediate: false,
+        })
       }).pipe(Effect.catch(() => Effect.void))
 
     const retry = (event: SessionHooks["retry"]) =>
       Effect.gen(function* () {
         const sessionID = String(event.sessionID)
         if (isProbeSessionID(sessionID)) return
-        if (event.error.type !== "provider.free-limit") {
-          abandonWaiter(sessionID)
-          return
+        const logResume = (probe: string | undefined, resumed: boolean, reason: string) => {
+          warnLog(
+            `resumeDecision sessionID=${sessionID} probe=${probe ?? ""} errorType=${event.error.type} resumed=${resumed} reason=${reason}`,
+          )
         }
         const settings = EgressSettings.resolved()
+        syncAutoResetSettings(settings)
+        if (settings.autoReset) {
+          abandonWaiter(sessionID)
+          logResume(undefined, false, "auto-reset")
+          return
+        }
+        if (event.error.type !== "provider.free-limit") {
+          abandonWaiter(sessionID)
+          logResume(undefined, false, "error-type")
+          return
+        }
         if (!settings.resumeAfterRotation || settings.egress === "direct") {
           abandonWaiter(sessionID)
+          logResume(undefined, false, !settings.resumeAfterRotation ? "settings-off" : "direct")
           return
         }
         const snapshot = getEgressSnapshot()
         if (snapshot.mode !== settings.egress) {
           abandonWaiter(sessionID)
+          logResume(undefined, false, "mode-mismatch")
           return
         }
         const waiter = state.pending.get(sessionID)
         if (waiter) {
           if (waiter.mode !== settings.egress) {
             abandonWaiter(sessionID)
+            logResume(undefined, false, "mode-mismatch")
             return
           }
+          warnLog(
+            `retryWait sessionID=${sessionID} mode=${waiter.mode} probe=${state.ready.get(sessionID)?.outcome.probe ?? ""}`,
+          )
           const outcome = yield* Effect.promise(() => waitForWaiter(waiter))
           const ready = state.ready.get(sessionID)
           if (ready && ready.outcome === outcome) state.ready.delete(sessionID)
-          if (!outcome) return
+          if (!outcome) {
+            logResume(ready?.outcome.probe, false, "no-outcome")
+            return
+          }
           const latest = EgressSettings.resolved()
           const live = getEgressSnapshot()
           if (!latest.resumeAfterRotation || latest.egress !== waiter.mode || live.mode !== waiter.mode) {
+            const reason = !latest.resumeAfterRotation
+              ? "settings-off"
+              : latest.egress === "direct"
+                ? "direct"
+                : "mode-mismatch"
             abandonWaiter(sessionID)
+            logResume(outcome.probe, false, reason)
             return
           }
           const decision = resumeDecision(event.error.type, outcome, latest)
           if (decision) event.decision = decision
+          const reason = decision ? "allowed" : outcome.status === "failed" ? "status-failed" : "probe-not-allowed"
+          logResume(outcome.probe, Boolean(decision), reason)
           return
         }
         const mode = rotationMode(settings, snapshot)
         if (!mode) {
           abandonWaiter(sessionID)
+          logResume(undefined, false, !settings.autoRotate ? "auto-rotate-off" : "not-ready")
           return
         }
         const ready = state.ready.get(sessionID)
-        if (!ready) return
+        if (!ready) {
+          logResume(undefined, false, "no-outcome")
+          return
+        }
         if (ready.mode !== mode) {
           state.ready.delete(sessionID)
+          logResume(ready.outcome.probe, false, "mode-mismatch")
           return
         }
         state.ready.delete(sessionID)
         const decision = resumeDecision(event.error.type, ready.outcome, settings)
         if (decision) event.decision = decision
+        const reason = decision ? "allowed" : ready.outcome.status === "failed" ? "status-failed" : "probe-not-allowed"
+        logResume(ready.outcome.probe, Boolean(decision), reason)
+      }).pipe(Effect.catch(() => Effect.void))
+
+    const prompt = (event: SessionHooks["prompt"]) =>
+      Effect.sync(() => {
+        const sessionID = String(event.sessionID)
+        if (isProbeSessionID(sessionID)) return
+        autoState.turnLatch.delete(sessionID)
+        autoResetLog(`reset session=${sessionID} reason=prompt`)
+      }).pipe(Effect.catch(() => Effect.void))
+
+    const idle = (event: SessionHooks["experimental.idle"]) =>
+      Effect.sync(() => {
+        const sessionID = String(event.sessionID)
+        if (isProbeSessionID(sessionID)) return
+        autoState.turnLatch.delete(sessionID)
+        autoResetLog(`reset session=${sessionID} reason=idle`)
       }).pipe(Effect.catch(() => Effect.void))
 
     yield* ctx.session.hook("http.response", hook)
     yield* ctx.session.hook("retry", retry)
+    yield* ctx.session.hook("prompt", prompt)
+    yield* ctx.session.hook("experimental.idle", idle)
   }),
 })

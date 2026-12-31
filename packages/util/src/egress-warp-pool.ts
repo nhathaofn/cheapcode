@@ -15,7 +15,18 @@
 // Registration can be rate-limited (HTTP 429). The backoff timestamp persists
 // in the owner's WARP state directory so a restart cannot hammer Cloudflare.
 
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
+import { randomBytes } from "node:crypto"
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs"
 import { join } from "node:path"
 
 export const WARP_MTU = 1280
@@ -57,17 +68,24 @@ export function validWarpEndpoint(value: string): boolean {
   return Number.isInteger(port) && port > 0 && port <= 65_535
 }
 
+function warpEndpointOverride(): string[] | undefined {
+  const env = process.env.OPENCODE_EGRESS_WARP_ENDPOINTS
+  if (env === undefined) return undefined
+  const custom = env
+    .split(",")
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0 && validWarpEndpoint(value))
+  return custom.length > 0 ? custom : undefined
+}
+
+/** Whether `OPENCODE_EGRESS_WARP_ENDPOINTS` supplies a custom pool. */
+export function hasWarpEndpointOverride(): boolean {
+  return warpEndpointOverride() !== undefined
+}
+
 /** Endpoint pool, with `OPENCODE_EGRESS_WARP_ENDPOINTS` (comma separated) as an override. */
 export function warpEndpointPool(): string[] {
-  const env = process.env.OPENCODE_EGRESS_WARP_ENDPOINTS
-  if (env !== undefined) {
-    const custom = env
-      .split(",")
-      .map((value) => value.trim())
-      .filter((value) => value.length > 0 && validWarpEndpoint(value))
-    if (custom.length > 0) return custom
-  }
-  return [...WARP_ENDPOINTS]
+  return warpEndpointOverride() ?? [...WARP_ENDPOINTS]
 }
 
 /** Pick one endpoint from the pool. Random by default; injectable for tests. */
@@ -197,6 +215,141 @@ export function clearRegistrationBackoff(dir: string): void {
     rmSync(backoffFile(dir), { force: true })
   } catch {
     /* ignore */
+  }
+}
+
+export const REGISTRATION_LOCK_FILE = "register.lock"
+export const REGISTRATION_LOCK_STALE_MS = 90_000
+export const REGISTRATION_LOCK_TIMEOUT_MS = 55_000
+const REGISTRATION_LOCK_POLL_MS = 150
+
+type RegistrationLockRecord = {
+  readonly pid?: number
+  readonly at?: number
+  readonly token?: string
+}
+
+export type RegistrationLockOptions = {
+  readonly timeoutMs?: number
+  readonly staleMs?: number
+  readonly pollMs?: number
+  readonly now?: () => number
+  readonly pid?: number
+}
+
+export type RegistrationLockResult =
+  | { readonly ok: true; readonly path: string; readonly release: () => void }
+  | { readonly ok: false; readonly pid?: number; readonly error: string }
+
+function registrationLockFile(dir: string): string {
+  return join(dir, REGISTRATION_LOCK_FILE)
+}
+
+function pidAlive(pid: number): boolean {
+  if (!Number.isInteger(pid) || pid <= 0) return false
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM"
+  }
+}
+
+function readLockRecord(file: string): RegistrationLockRecord | undefined {
+  try {
+    const value = JSON.parse(readFileSync(file, "utf8")) as RegistrationLockRecord
+    if (!value || typeof value !== "object") return undefined
+    return {
+      ...(typeof value.pid === "number" ? { pid: value.pid } : {}),
+      ...(typeof value.at === "number" ? { at: value.at } : {}),
+      ...(typeof value.token === "string" ? { token: value.token } : {}),
+    }
+  } catch {
+    return undefined
+  }
+}
+
+function lockIsStale(file: string, now: number, staleMs: number): boolean {
+  const record = readLockRecord(file)
+  if (record?.pid !== undefined && !pidAlive(record.pid)) return true
+  if (record?.at !== undefined && now - record.at > staleMs) return true
+  if (record) return false
+  try {
+    return now - statSync(file).mtimeMs > staleMs
+  } catch {
+    return true
+  }
+}
+
+/**
+ * Cross-process registration lock shared by `wgcf register` and `usque register`
+ * so concurrent rotations cannot burn rate limits or race identity files. The
+ * lock file holds the owner pid, time, and a token; broken or dead-owner locks
+ * are reclaimed after a bounded check.
+ */
+export async function acquireRegistrationLock(
+  dir: string,
+  options?: RegistrationLockOptions,
+): Promise<RegistrationLockResult> {
+  const timeoutMs = options?.timeoutMs ?? REGISTRATION_LOCK_TIMEOUT_MS
+  const staleMs = options?.staleMs ?? REGISTRATION_LOCK_STALE_MS
+  const pollMs = Math.max(1, options?.pollMs ?? REGISTRATION_LOCK_POLL_MS)
+  const now = options?.now ?? Date.now
+  const pid = options?.pid ?? process.pid
+  const file = registrationLockFile(dir)
+  const started = now()
+
+  for (;;) {
+    try {
+      mkdirSync(dir, { recursive: true })
+      const fd = openSync(file, "wx", 0o600)
+      const token = randomBytes(8).toString("hex")
+      try {
+        try {
+          writeFileSync(fd, JSON.stringify({ pid, at: now(), token }), "utf8")
+        } finally {
+          closeSync(fd)
+        }
+      } catch (error) {
+        rmSync(file, { force: true })
+        throw error
+      }
+      let released = false
+      return {
+        ok: true,
+        path: file,
+        release: () => {
+          if (released) return
+          released = true
+          try {
+            if (readLockRecord(file)?.token === token) rmSync(file, { force: true })
+          } catch {
+            /* already gone or unreadable; nothing else owns this token */
+          }
+        },
+      }
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      if (code !== "EEXIST")
+        return {
+          ok: false,
+          error: `Could not create the WARP registration lock: ${error instanceof Error ? error.message : String(error)}`,
+        }
+    }
+
+    if (lockIsStale(file, now(), staleMs)) {
+      rmSync(file, { force: true })
+      continue
+    }
+    if (now() - started >= timeoutMs) {
+      const holder = readLockRecord(file)
+      return {
+        ok: false,
+        ...(holder?.pid !== undefined ? { pid: holder.pid } : {}),
+        error: `Another WARP registration is already running${holder?.pid !== undefined ? ` (pid ${holder.pid})` : ""}. Wait for it to finish and try again.`,
+      }
+    }
+    await new Promise<void>((resolve) => setTimeout(resolve, pollMs))
   }
 }
 
