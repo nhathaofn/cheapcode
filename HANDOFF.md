@@ -31,8 +31,8 @@ Follow-up request (this phase, after r1):
 ## Repo state
 
 - Branch `main`, remote `https://github.com/nhathaofn/cheapcode.git`.
-- Existing commits from earlier phases: `a56c01b23a` (isolation/rename), `34ad7da31b`, `45557df474`, `921ccaaedb`, `c82b4c2906`, `686a203f7e`, `f3638ae7bb` (baseline before this follow-up).
-- This follow-up's changes are uncommitted in the working tree (some staged, most unstaged).
+- Existing commits from earlier phases: `a56c01b23a` (isolation/rename), `34ad7da31b`, `45557df474`, `921ccaaedb`, `c82b4c2906`, `686a203f7e`, `f3638ae7bb`, `f6733a8e19` (v2.7.0 fork follow-up from the previous handoff).
+- The egress rotation upgrade/stabilization, repository metadata cleanup, desktop free-limit hide, and this handoff update were committed and pushed to `origin/main` on 2026-12-31. Working tree is clean; locally excluded task prompt files (`PROMPT-*.md` in `.git/info/exclude`) stay untracked.
 
 ## Decisions
 
@@ -187,6 +187,28 @@ r3 (icon/path follow-up, current packaged build):
 - Engine feeds: release builds have no browser/office feed URL/trust. Supply `OPENCODE_BROWSER_ENGINE_SOURCE`, `OPENCODE_BROWSER_ENGINE_TRUST`, `OPENCODE_BROWSER_CEF_TRUST`, `OPENCODE_OFFICE_ENGINE_SOURCE`, `OPENCODE_OFFICE_ENGINE_TRUST` at build time for CheapCode-owned feeds. Debug Windows stand-ins: `http://127.0.0.1:47981/index.json` and `http://127.0.0.1:47982/index.json`.
 - Feature flags: `egress` defaults on in every channel unless overridden by `OPENCODE_FLAGS=-egress` or config `experimental.egress: false`.
 
+## Egress rotation upgrade and stabilization (2026-12-31)
+
+Committed on `main`:
+
+- Upgrade: in-place WireGuard device-key rotation and MASQUE `--regen-key` with endpoint sampling; WARP `not-running` rotation guard in `rotateEgress`; `autoReset` setting (default true, env `OPENCODE_EGRESS_AUTO_RESET`, schema/server/TUI/client wiring, generated client regenerated); auto-reset wave in `packages/core/src/plugin/egress-auto-rotate.ts` on top of the earlier fresh-chat probe WIP.
+- Stability S1-S6: auto-reset triggers carry the request's dispatch snapshot and burn the dispatch identity; `prompt` and `experimental.idle` hooks clear the per-session turn latch; fresh WARP/MASQUE registration holds the registration lock; `classifyProbeError` treats generic rate limits as `retry`; new `packages/util/src/egress-route.ts` adds the WARP direct-route check and MASQUE reconnects only for `same-ip`/`burned`; probe cleanup failures persist a bounded `pendingDelete` queue in `ip-probe.json` and retry on later probes.
+- Repository metadata: package repository/homepage/bugs URLs now point at `nhathaofn/cheapcode`; `SECURITY.md` advisory link updated; CI workflows target `main` and standard Ubuntu/macOS runners; session metadata description says CheapCode.
+- Desktop: free-limit upsell panel disabled in `packages/desktop/apps/desktop/src/session/composer/free_limit.rs`.
+
+Verification on 2026-12-31:
+
+| Command | CWD | Result |
+| --- | --- | --- |
+| `bun test test/plugin/egress-auto-rotate.test.ts test/plugin/egress-auto-rotate-probe.test.ts test/plugin/egress-auto-rotate-reset.test.ts test/plugin/egress-auto-rotate-dispatch.test.ts test/egress-service.test.ts` | `packages/core` | exit 0; 81 pass, 0 fail, 431 expect() calls across 5 files |
+| `bun test test/egress-route.test.ts test/egress-masque.test.ts test/egress-warp.test.ts test/egress-settings.test.ts test/egress-persistence.test.ts` | `packages/util` | exit 0; 82 pass, 0 fail, 671 expect() calls across 5 files |
+| `bun test test/egress.test.ts` | `packages/schema` | exit 0; 3 pass, 0 fail, 12 expect() calls |
+| `bun typecheck` and `bun run typecheck:tsc` | `packages/util`, `packages/core` | exit 0 |
+| `bun run check` | repo root | exit 0; lint warnings only in pre-existing `packages/ui` files; turbo typecheck 23/23 tasks |
+| `bun run generate` | `packages/client` | exit 0; generated files match the working tree |
+
+All egress tests are offline (injected fetch/binary/clock seams). Live WARP/MASQUE rotation, route check, reconnect, auto-reset prompting, and the hidden desktop panel were not observed at runtime in this session.
+
 ## Open items / notes
 
 - No CheapCode Authenticode certificate, Apple Developer ID team, update feed, or engine release feed exists in this repository. Signed/feed-driven update and engine download flows are therefore disabled by default and not verified end-to-end.
@@ -197,11 +219,11 @@ r3 (icon/path follow-up, current packaged build):
 - No macOS/Linux native builds or installers were run. No installer/updater/delta execution was run locally.
 - Live OS light<->dark switching while the app is running and the tray icon appearance were not observed; r3 was verified under a dark OS for the default dark asset and for the light asset via `--theme light`.
 - Old locks/services from earlier sessions were left untouched: `target/cheapcode-desktop/opencode-cli.exe` was locked by an old OpenCode service PID; `target/cheapcode-clean/` contains the current dev-fast pair.
-- Changes from this follow-up are not committed.
+- Egress runtime behavior was verified only by the offline unit tests above; live rotation/route/reconnect/auto-reset behavior remains to be observed on a real build.
 
 ## Next steps
 
-1. Commit the follow-up changes on a short branch if requested.
-2. If CheapCode signing/feed infrastructure is provisioned, supply the build-time variables above and verify signed update + engine download flows.
-3. If engine inputs need changes later, bump `ENGINE_REVISION`/`OFFICE_ENGINE_REVISION`, rebuild/publish engine archives, and refresh guardrail manifests with `node scripts/guardrails/engine-revision.mjs --write` / `node scripts/guardrails/office-engine-revision.mjs --write`.
-4. On macOS/Linux, run `packages/desktop/apps/desktop/scripts/build-app.sh` and platform packaging scripts to validate renamed layer crates/artifacts.
+1. If CheapCode signing/feed infrastructure is provisioned, supply the build-time variables above and verify signed update + engine download flows.
+2. If engine inputs need changes later, bump `ENGINE_REVISION`/`OFFICE_ENGINE_REVISION`, rebuild/publish engine archives, and refresh guardrail manifests with `node scripts/guardrails/engine-revision.mjs --write` / `node scripts/guardrails/office-engine-revision.mjs --write`.
+3. On macOS/Linux, run `packages/desktop/apps/desktop/scripts/build-app.sh` and platform packaging scripts to validate renamed layer crates/artifacts.
+4. On Windows with WARP/MASQUE available, observe a real rotation + route check + auto-reset prompt and record the diag log evidence.
