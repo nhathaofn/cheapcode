@@ -1,13 +1,13 @@
 name: check-test
 
 # Pull requests run the fast tier: the affected unit tests on Linux. The full tier — unit tests on Windows and the
-# compiled builds on both OSes — runs on pushes to dev and on nightly and manual runs. A stable release also
+# compiled builds on both OSes — runs on pushes to main and on nightly and manual runs. A stable release also
 # runs it through release.yml's gate, with unit tests on Linux only. A manual dispatch with `packages` set runs only
 # those workspace packages' unit tests on Linux.
 on:
   push:
     branches:
-      - dev
+      - main
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
@@ -25,7 +25,7 @@ on:
 
 concurrency:
   # A new push to a pull request cancels its stale run. Every push and manual run keeps its own group, so each
-  # dev commit gets a verdict.
+  # main commit gets a verdict.
   group: ${{ case(github.event_name == 'pull_request', format('{0}-{1}', github.workflow, github.event.pull_request.number), format('{0}-{1}', github.workflow, github.run_id)) }}
   cancel-in-progress: true
 
@@ -38,7 +38,7 @@ env:
   # Push and pull request runs test only what changed. Manual runs and the release gate test everything: they
   # have no base commit to diff against.
   AFFECTED: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
-  # Pull requests diff against the merge's first parent; pushes diff against the previous dev head.
+  # Pull requests diff against the merge's first parent; pushes diff against the previous main head.
   TURBO_SCM_BASE: ${{ github.event_name == 'pull_request' && format('{0}^1', github.sha) || github.event.before }}
   TURBO_SCM_HEAD: ${{ github.sha }}
 
@@ -52,7 +52,7 @@ jobs:
         # Pull requests, the release gate, and package-scoped dispatches run Linux only; Windows runs the same tests
         # on pushes and full nightly/manual runs. The release gate skips Windows while Bun crashes in the file watcher
         # on Windows runners in about one run in five.
-        settings: ${{ fromJSON((github.event_name == 'pull_request' || inputs.release_gate || inputs.packages) && '[{"name":"linux","host":"blacksmith-4vcpu-ubuntu-2404"}]' || '[{"name":"linux","host":"blacksmith-4vcpu-ubuntu-2404"},{"name":"windows","host":"blacksmith-4vcpu-windows-2025"}]') }}
+        settings: ${{ fromJSON((github.event_name == 'pull_request' || inputs.release_gate || inputs.packages) && '[{"name":"linux","host":"ubuntu-24.04"}]' || '[{"name":"linux","host":"ubuntu-24.04"},{"name":"windows","host":"windows-2025"}]') }}
     runs-on: ${{ matrix.settings.host }}
     defaults:
       run:
@@ -62,7 +62,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          # Pull requests diff against the merge's first parent; pushes diff against the previous dev head.
+          # Pull requests diff against the merge's first parent; pushes diff against the previous main head.
           fetch-depth: ${{ (github.event_name == 'pull_request' || inputs.packages) && 2 || 0 }}
 
       - name: Setup Node
@@ -150,7 +150,7 @@ jobs:
   build-web:
     name: build web
     if: ${{ !inputs.packages && github.event_name != 'pull_request' && !github.event.pull_request.draft }}
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     outputs:
       digest: ${{ steps.upload.outputs.digest }}
@@ -171,7 +171,7 @@ jobs:
         with:
           workspaces: packages/desktop -> target
           key: web-wasm32
-          save-if: ${{ github.ref == 'refs/heads/dev' }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Read wasm-bindgen version
         id: bindgen
         run: echo "version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')" >> "$GITHUB_OUTPUT"
@@ -212,9 +212,9 @@ jobs:
       matrix:
         settings:
           - name: linux
-            host: blacksmith-4vcpu-ubuntu-2404
+            host: ubuntu-24.04
           - name: windows
-            host: blacksmith-4vcpu-windows-2025
+            host: windows-2025
     runs-on: ${{ matrix.settings.host }}
     defaults:
       run:
